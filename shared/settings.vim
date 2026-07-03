@@ -99,4 +99,14 @@ au BufRead,BufNewFile {Gemfile,Rakefile,Vagrantfile,Thorfile,config.ru}    set f
 
 set autoread
 
+" Reload buffers changed outside the editor (e.g. by Claude) when moving
+" around: entering a window/buffer, regaining focus, or sitting idle
+" (CursorHold fires after 'updatetime'). checktime is what makes
+" 'autoread' actually look at the file.
+augroup AutoReloadBuffers
+  autocmd!
+  autocmd FocusGained,BufEnter,WinEnter,CursorHold *
+        \ if getcmdwintype() == '' | checktime | endif
+augroup END
+
 set path+=$PWD/src
