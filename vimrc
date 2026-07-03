@@ -1,16 +1,16 @@
+" Entry point for vim.
+" nvim uses ~/.vim/nvim/init.lua (via the ~/.config/nvim symlink) and
+" sources the same shared/ files.
 
-" Source initial configurations
-source $HOME/.vim/conf/initial
+source $HOME/.vim/shared/settings.vim
+" plugin-config before the manager: some plugins (e.g. ack.vim) read
+" their g:* settings while loading
+source $HOME/.vim/shared/plugin-config.vim
+source $HOME/.vim/plugins.vim
+source $HOME/.vim/shared/shortcuts.vim
+source $HOME/.vim/shared/functions.vim
 
-" source vundle
-source $HOME/.vim/conf/vundle
+" matchit ships with vim as an optional package (nvim enables it by default)
+packadd! matchit
 
-source $HOME/.vim/conf/statusline
-
-" source shortcut mappings
-source $HOME/.vim/conf/shortcuts
-
-" source custom functions
-source $HOME/.vim/conf/functions
-
-"let g:ruby_path = system('rbenv which ruby')
+silent! colorscheme gruvbox
