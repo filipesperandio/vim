@@ -51,6 +51,54 @@ return {
   -- copilot
   'github/copilot.vim',
 
+  -- nvim-only from here down: no mirror in plugins.vim
+
+  -- Syntax trees: better highlighting and indent (ruby is a modest upgrade,
+  -- typescript/tsx had nothing before)
+  {
+    'nvim-treesitter/nvim-treesitter',
+    branch = 'master', -- frozen but stable branch; main is a rewrite with a different API
+    build = ':TSUpdate',
+    config = function()
+      require('nvim-treesitter.configs').setup({
+        ensure_installed = {
+          'ruby', 'typescript', 'tsx', 'javascript', 'json',
+          'lua', 'vim', 'vimdoc', 'yaml', 'markdown', 'terraform', 'hcl',
+        },
+        highlight = { enable = true },
+        indent = { enable = true },
+      })
+    end,
+  },
+
+  -- LSP: ruby-lsp (includes rubocop diagnostics) and typescript-language-server.
+  -- nvim 0.11 built-ins: grn rename, grr references, gra code action,
+  -- gri implementation, K hover, [d ]d diagnostics, <C-w>d diagnostic float
+  {
+    'neovim/nvim-lspconfig',
+    dependencies = { 'saghen/blink.cmp' },
+    lazy = false, -- keys below would otherwise defer loading (and LSP startup) until first press
+    keys = {
+      { 'gd', function() vim.lsp.buf.definition() end, desc = 'Go to definition' },
+    },
+    config = function()
+      vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
+      vim.lsp.enable({ 'ruby_lsp', 'ts_ls' })
+      vim.diagnostic.config({ virtual_text = true })
+    end,
+  },
+
+  -- Completion fed by LSP/path/buffer. Keymaps (default preset):
+  -- menu auto-shows, <C-n>/<C-p> select, <C-y> accept, <C-space> toggle docs.
+  -- Tab stays with copilot/Tab_Or_Complete as before.
+  {
+    'saghen/blink.cmp',
+    version = '1.*', -- release version pulls the prebuilt fuzzy-matcher binary
+    opts = {
+      sources = { default = { 'lsp', 'path', 'buffer' } },
+    },
+  },
+
   -- nvim-only: Claude Code integration (:ClaudeCode)
   {
     'coder/claudecode.nvim',
