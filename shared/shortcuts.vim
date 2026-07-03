@@ -31,6 +31,13 @@ nnoremap <c-l> <c-w>l
 map <c-j> 10j
 map <c-k> 10k
 
+" Terminal mode (e.g. the Claude panel in nvim): hop back to the editor
+" without the <C-\><C-n> dance; double-Esc drops to terminal-normal mode
+" (single Esc still reaches the terminal app after the timeout)
+tnoremap <c-h> <C-\><C-n><C-w>h
+tnoremap <c-l> <C-\><C-n><C-w>l
+tnoremap <Esc><Esc> <C-\><C-n>
+
 " Tasks
 map <c-n> :call AddTask()<cr>
 map <c-x> :call ToggleTask()<cr>
@@ -70,7 +77,6 @@ map <leader>ct :call CTags()<cr>
 
 nnoremap <leader>r :call RunTestFile()<cr>
 nnoremap <leader>R :call RunNearestTest()<cr>
-nnoremap <leader>a :call RunTests('')<cr>
 map <leader>n :call RenameFile()<cr>
 
 " Tabs
