@@ -71,10 +71,9 @@ map <leader><leader>f :Files<cr>
 map <leader>s :wa<cr>
 nnoremap <silent> s <nop>
 
-" CTAGS (,cc belongs to the Claude senders in tmux-ai.vim)
+" CTAGS
 map <leader>ct :call CTags()<cr>
 
-" ,r and ,1 (run tests in tmux pane) live in tmux-test.vim
 map <leader>n :call RenameFile()<cr>
 
 " Tabs
