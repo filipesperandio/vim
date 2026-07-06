@@ -76,6 +76,11 @@ map <leader>ct :call CTags()<cr>
 
 map <leader>n :call RenameFile()<cr>
 
+" Command typo aliases
+command! -bang Qa qa<bang>
+" :git blame -> :Git blame (only when git is the first word of the cmdline)
+cnoreabbrev <expr> git (getcmdtype() ==# ':' && getcmdline() =~# '^git$') ? 'Git' : 'git'
+
 " Tabs
 nnoremap tc  :tabclose<CR>
 nnoremap th  :tabfirst<CR>
