@@ -76,6 +76,9 @@ map <leader>ct :call CTags()<cr>
 
 map <leader>n :call RenameFile()<cr>
 
+" ZZ saves all buffers and quits (default only writes+closes the current one)
+nnoremap ZZ :xa<cr>
+
 " Command typo aliases
 command! -bang Qa qa<bang>
 " :git blame -> :Git blame (only when git is the first word of the cmdline)
