@@ -23,7 +23,7 @@ require('lazy').setup('plugins')
 
 vim.cmd('source ~/.vim/shared/shortcuts.vim')
 vim.cmd('source ~/.vim/shared/functions.vim')
-vim.cmd('source ~/.vim/shared/claudecode.vim')
-vim.cmd('source ~/.vim/shared/tests.vim')
+vim.cmd('source ~/.vim/shared/tmux-ai.vim')
+vim.cmd('source ~/.vim/shared/tmux-test.vim')
 
 vim.cmd('silent! colorscheme gruvbox')

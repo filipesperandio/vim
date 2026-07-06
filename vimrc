@@ -9,8 +9,8 @@ source $HOME/.vim/shared/plugin-config.vim
 source $HOME/.vim/plugins.vim
 source $HOME/.vim/shared/shortcuts.vim
 source $HOME/.vim/shared/functions.vim
-source $HOME/.vim/shared/claudecode.vim
-source $HOME/.vim/shared/tests.vim
+source $HOME/.vim/shared/tmux-ai.vim
+source $HOME/.vim/shared/tmux-test.vim
 
 " matchit ships with vim as an optional package (nvim enables it by default)
 packadd! matchit
