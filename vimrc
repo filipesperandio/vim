@@ -10,6 +10,7 @@ source $HOME/.vim/plugins.vim
 source $HOME/.vim/shared/shortcuts.vim
 source $HOME/.vim/shared/functions.vim
 source $HOME/.vim/shared/claudecode.vim
+source $HOME/.vim/shared/tests.vim
 
 " matchit ships with vim as an optional package (nvim enables it by default)
 packadd! matchit

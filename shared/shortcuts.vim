@@ -74,8 +74,7 @@ nnoremap <silent> s <nop>
 " CTAGS (,cc belongs to the Claude senders in claudecode.vim)
 map <leader>ct :call CTags()<cr>
 
-nnoremap <leader>r :call RunTestFile()<cr>
-nnoremap <leader>R :call RunNearestTest()<cr>
+" ,r and ,1 (run tests in tmux pane) live in tests.vim
 map <leader>n :call RenameFile()<cr>
 
 " Tabs
