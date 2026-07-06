@@ -71,8 +71,7 @@ map <leader><leader>f :Files<cr>
 map <leader>s :wa<cr>
 nnoremap <silent> s <nop>
 
-" CTAGS
-map <leader>cc :call CTags()<cr>
+" CTAGS (,cc belongs to the Claude senders in claudecode.vim)
 map <leader>ct :call CTags()<cr>
 
 nnoremap <leader>r :call RunTestFile()<cr>
