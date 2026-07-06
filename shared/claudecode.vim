@@ -56,9 +56,13 @@ function! SendClaudeSelection()
   let saved = @z
   try
     normal! gv"zy
-    " bracketed paste keeps embedded newlines from submitting Claude's input
+    " bracketed paste keeps embedded newlines from submitting Claude's input;
+    " pasted twice because Claude Code collapses a single paste into
+    " '[Inserted X lines...]' — the second paste makes it expand
+    let target = ClaudePane()
     call system('tmux load-buffer -', @z)
-    call system('tmux paste-buffer -d -p -t ' . ClaudePane())
+    call system('tmux paste-buffer -p -t ' . target)
+    call system('tmux paste-buffer -d -p -t ' . target)
   finally
     let @z = saved
   endtry
