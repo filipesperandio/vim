@@ -42,8 +42,16 @@ tnoremap <Esc><Esc> <C-\><C-n>
 map <c-n> :call AddTask()<cr>
 map <c-x> :call ToggleTask()<cr>
 
-" Maps the return key to hide the highlighting
-nnoremap <cr> :noh<cr>
+" Return hides the search highlighting and reloads buffers changed on disk
+" (same checktime as AutoReloadBuffers in settings.vim)
+nnoremap <silent> <cr> :noh<bar>checktime<cr>
+
+" checktime is invalid in the command-line window (E11), where <cr> must
+" keep executing the command under the cursor
+augroup CmdwinReturn
+  autocmd!
+  autocmd CmdwinEnter * nnoremap <buffer> <cr> <cr>
+augroup END
 
 " ctrl l to insert a fat arrow
 imap <c-l> <space>=><space>
