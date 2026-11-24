@@ -15,7 +15,10 @@ local function resolve(target, base_dir)
 end
 
 local function parse_step(item, base_dir)
-  local label, target, text = item:match('^%[([^%]]*)%]%(([^)%s]+)[^)]*%)%s*(.*)$')
+  local label, target, text = item:match('^%[([^%]]*)%]%(<([^>]+)>[^)]*%)%s*(.*)$')
+  if not label then
+    label, target, text = item:match('^%[([^%]]*)%]%(([^)%s]+)[^)]*%)%s*(.*)$')
+  end
   if not label then
     return nil
   end
@@ -31,23 +34,27 @@ local function parse_step(item, base_dir)
   }
 end
 
+local function ends_tour(line, item)
+  return line:match('^%s*#') or line:match('^%s*[-*] %[[ xX]%] ') or (not item and line:match('^%S'))
+end
+
 function M.parse(lines, base_dir)
-  local tours, current = {}, nil
+  local tours, current, step = {}, nil, nil
   for lnum, line in ipairs(lines) do
-    local title = line:match('^#+%s+Tour:%s*(.-)%s*$')
+    local title = line:match('^%s*#+%s+Tour:%s*(.-)%s*$')
+    local item = list_item(line)
     if title and title ~= '' then
-      current = { title = title, line = lnum, steps = {} }
+      current, step = { title = title, line = lnum, steps = {} }, nil
       table.insert(tours, current)
-    elseif current then
-      local item = list_item(line)
-      if line:match('^#') or (not item and line:match('%S')) then
-        current = nil
-      else
-        local step = item and parse_step(item, base_dir)
-        if step then
-          table.insert(current.steps, step)
-        end
+    elseif current and ends_tour(line, item) then
+      current, step = nil, nil
+    elseif current and item then
+      step = parse_step(item, base_dir)
+      if step then
+        table.insert(current.steps, step)
       end
+    elseif step and line:match('%S') then
+      step.text = vim.trim(step.text .. ' ' .. vim.trim(line))
     end
   end
   return tours

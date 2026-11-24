@@ -80,7 +80,7 @@ end
 
 local function on_tasks_change(path)
   reload(path)
-  local current = tasks.read(path)
+  local current = tasks.read_disk(path)
   for _, change in ipairs(M.transitions(watched[path].tasks, current)) do
     if ANNOUNCED[change.to] then
       vim.notify(string.format('%s: %s', change.task.title, change.to), vim.log.levels.INFO)
@@ -95,8 +95,31 @@ function M.watch_tasks(path)
   if watched[path] then
     return
   end
-  watched[path] = { tasks = tasks.read(path) }
+  watched[path] = { tasks = tasks.read_disk(path) }
   watched[path].watcher = M.watch(path, report_errors(on_tasks_change))
+end
+
+local function runs_factory(list)
+  for _, task in ipairs(list) do
+    if task.meta.mode == 'factory' and task.status ~= 'DONE' then
+      return true
+    end
+  end
+  return false
+end
+
+function M.unwatch(path, opts)
+  path = vim.fs.normalize(path)
+  local entry = watched[path]
+  if not entry then
+    return
+  end
+  local exists = vim.uv.fs_stat(path) ~= nil
+  if exists and (opts or {}).keep_factory and runs_factory(tasks.read_disk(path)) then
+    return
+  end
+  entry.watcher.stop()
+  watched[path] = nil
 end
 
 local function lookup(known_targets, target)
@@ -107,11 +130,22 @@ local function lookup(known_targets, target)
   end
 end
 
-function M.follow_rex(adapter, known_targets)
+function M.follow_rex(adapter, known_targets, on_exit)
   if not (adapter.supports and adapter.supports.events) then
     return nil
   end
-  local stream = adapter.events(function(event)
+  local stream
+  local function ended()
+    for i, candidate in ipairs(streams) do
+      if candidate == stream then
+        table.remove(streams, i)
+      end
+    end
+    if on_exit then
+      on_exit()
+    end
+  end
+  stream = adapter.events(function(event)
     if event.state ~= 'blocked' and event.state ~= 'error' then
       return
     end
@@ -120,7 +154,7 @@ function M.follow_rex(adapter, known_targets)
       local level = event.state == 'error' and vim.log.levels.ERROR or vim.log.levels.WARN
       vim.notify(string.format('%s: %s', label, event.state), level)
     end
-  end)
+  end, ended)
   if stream then
     table.insert(streams, stream)
   end
@@ -149,8 +183,12 @@ end
 local function watched_tasks()
   local found = {}
   for path in pairs(watched) do
-    for _, task in ipairs(tasks.read(path)) do
-      table.insert(found, { path = path, task = task })
+    if vim.uv.fs_stat(path) then
+      for _, task in ipairs(tasks.read_disk(path)) do
+        table.insert(found, { path = path, task = task })
+      end
+    else
+      M.unwatch(path)
     end
   end
   return found
@@ -164,20 +202,25 @@ local function task_with_session(session_id)
   end
 end
 
-local function open_task_on(target)
-  local match
+local function factory_task_on(target)
+  local matches = {}
   for _, entry in ipairs(watched_tasks()) do
-    if entry.task.meta.target == target and entry.task.status ~= 'DONE' then
-      match = entry
+    local meta = entry.task.meta
+    if meta.target == target and meta.mode == 'factory' and entry.task.status ~= 'DONE' then
+      table.insert(matches, entry)
     end
   end
-  return match
+  return #matches == 1 and matches[1] or nil
+end
+
+local function starts_session(event)
+  return event.event == 'SessionStart' or event.source == 'codex'
 end
 
 local function record_session(event, target)
-  local entry = open_task_on(target)
+  local entry = starts_session(event) and factory_task_on(target)
   if entry and entry.task.meta.session ~= event.session_id then
-    tasks.update_file(entry.path, entry.task.line, { meta = { session = event.session_id } })
+    tasks.update_file(entry.path, entry.task, { meta = { session = event.session_id } })
   end
 end
 

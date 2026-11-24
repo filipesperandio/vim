@@ -5,6 +5,7 @@ local defaults = {
   ultra_code = false,
   keymaps = true,
   notify = true,
+  statusline = false,
 }
 
 local config = vim.deepcopy(defaults)
@@ -73,11 +74,16 @@ end
 
 local function follow_rex()
   local adapter = require('agent_workflow.terminal').detect()
-  if rex_stream or not adapter or adapter.name ~= 'rex' then
+  if rex_stream or not adapter or adapter.name ~= 'rex' or vim.fn.executable('rex') ~= 1 then
     return
   end
   local notify = require('agent_workflow.notify')
-  rex_stream = notify.follow_rex(adapter, notify.known_targets)
+  local ok, stream = pcall(notify.follow_rex, adapter, notify.known_targets, function() rex_stream = nil end)
+  if ok then
+    rex_stream = stream
+  else
+    vim.notify(tostring(stream), vim.log.levels.WARN)
+  end
 end
 
 local function start_notify()
@@ -86,6 +92,14 @@ local function start_notify()
     group = group,
     pattern = TASKS_PATTERN,
     callback = function(args) watch(vim.api.nvim_buf_get_name(args.buf)) end,
+  })
+  vim.api.nvim_create_autocmd('BufWipeout', {
+    group = group,
+    pattern = TASKS_PATTERN,
+    callback = function(args)
+      local path = vim.api.nvim_buf_get_name(args.buf)
+      pcall(require('agent_workflow.notify').unwatch, path, { keep_factory = true })
+    end,
   })
   vim.api.nvim_create_autocmd('VimLeavePre', {
     group = group,
@@ -102,6 +116,9 @@ function M.setup(opts)
   end
   if config.notify then
     start_notify()
+  end
+  if config.statusline then
+    require('agent_workflow.status').install()
   end
   return config
 end

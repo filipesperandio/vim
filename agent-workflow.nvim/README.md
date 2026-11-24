@@ -20,10 +20,11 @@ require('agent_workflow').setup({
   ultra_code = false,   -- ,af asks the agent to use ultracode
   keymaps = true,       -- map the <leader>a keys
   notify = true,        -- watch tasks.md files, follow Rex events
+  statusline = false,   -- add the task counts to 'statusline'
 })
 ```
 
-Statusline counts for the current project (`P2 I1 S3`: PENDING, IN_PROGRESS, START; empty outside a project):
+Statusline counts for the current project (`P2 I1 S3`: PENDING, IN_PROGRESS, START; empty outside a project). `statusline = true` inserts them before the ruler; or add them yourself:
 
 ```vim
 set statusline+=%{v:lua.require'agent_workflow'.statusline()}
@@ -67,7 +68,7 @@ projects/<project>/
 
 ```
 - [ ] IN_PROGRESS Add retry to webhook sender
-  mode: factory · target: %12 · agent: claude · session: 3f2a9c1e · worktree: ../core-webhook-retry
+  mode: factory · session: 3f2a9c1e · worktree: ../core-webhook-retry · target: %12 · agent: claude
   Result: Retries three times with backoff.
 ```
 
@@ -102,7 +103,7 @@ A heading `## Tour: <task title>` under the task, then a list of relative links 
 
 - Open `changes/*/tasks.md` files are watched: on change the buffer reloads, a message shows when a task turns `PENDING` or `DONE`, and the statusline counts refresh.
 - In Rex, a `rex events` stream warns when a task's agent block is blocked or errors.
-- Agent hooks call `bin/agent-workflow-hook`, which forwards the event to Neovim through `$AGENT_WORKFLOW_NVIM` (set on agents the plugin starts) or `$NVIM`. Notifications show `<task title>: <message>`; `SessionStart` records the session id on the task whose `target` is the hook's pane or block. With no Neovim to reach, the script exits 0 and does nothing.
+- Agent hooks call `bin/agent-workflow-hook`, which forwards the event to Neovim through `$AGENT_WORKFLOW_NVIM` (set on agents the plugin starts) or `$NVIM`. Notifications show `<task title>: <message>`; `SessionStart` (or a Codex notification) records the session id on the open factory task whose `target` is the hook's pane or block. With no Neovim to reach, the script exits 0 and does nothing.
 
 ### Hook setup
 

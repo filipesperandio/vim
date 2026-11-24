@@ -156,15 +156,18 @@ end
 function M.pair()
   local ctx = M.context()
   local task = require_task(ctx)
+  save(ctx)
   local text = prompts.pair({ tasks_path = ctx.tasks_path, task = task })
   local target = send_to_pair(ctx, text)
-  tasks.update_file(ctx.tasks_path, task.line, { meta = { mode = 'pair', target = target.id, agent = target.kind } })
+  if task.meta.mode ~= 'factory' then
+    tasks.update_file(ctx.tasks_path, task, { meta = { mode = 'pair', target = target.id, agent = target.kind } })
+  end
 end
 
 local function start_factory(ctx, task, choice)
   local text = prompts.factory({ tasks_path = ctx.tasks_path, task = task, kind = choice.kind, ultra_code = choice.ultra_code })
   local spawned = agent.for_factory(ctx, { kind = choice.kind, cwd = home_dir(ctx), prompt = text })
-  tasks.update_file(ctx.tasks_path, task.line, {
+  tasks.update_file(ctx.tasks_path, task, {
     status = 'START',
     meta = { mode = 'factory', target = spawned.id, agent = spawned.kind, session = false },
   })
@@ -175,6 +178,7 @@ local function factory_context()
   local ctx = M.context()
   local task = require_task(ctx)
   require_adapter(ctx)
+  save(ctx)
   return ctx, task
 end
 
@@ -257,12 +261,18 @@ function M.open()
     return
   end
   local session = task.meta.session or fail('no session recorded on the task')
-  local resumed = agent.spawn(adapter, {
-    cwd = worktree_dir(ctx, task) or home_dir(ctx),
+  if not session:match('^[%w][%w_%-]*$') then
+    fail('invalid session id: ' .. session)
+  end
+  save(ctx)
+  local worktree = worktree_dir(ctx, task)
+  local opts = {
+    cwd = worktree and vim.fn.isdirectory(worktree) == 1 and worktree or home_dir(ctx),
     kind = task.meta.agent or config().agent,
     resume = session,
-  })
-  tasks.update_file(ctx.tasks_path, task.line, { meta = { target = resumed.id } })
+  }
+  local resumed = task.meta.mode == 'factory' and agent.for_factory(ctx, opts) or agent.spawn(adapter, opts)
+  tasks.update_file(ctx.tasks_path, task, { meta = { target = resumed.id } })
 end
 
 function M.worktree()

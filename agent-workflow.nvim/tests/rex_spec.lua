@@ -42,6 +42,15 @@ t.describe('rex adapter', function()
     t.eq(fake.calls[3].cmd, { 'rex', 'block', '-s', 'session:s', 'call', '-b', 'block:claude', 'process' })
   end)
 
+  t.it('lists no agents when REX_BLOCK is not in the session', function()
+    local fake = fake_runner.new({
+      { { 'rex', 'block', '-s', 'session:s', 'ls' }, { stdout = vim.json.encode({ blocks = { block('block:claude', 'window:b') } }) } },
+      { { 'rex', 'block', '-s', 'session:s', 'call', '-b', 'block:claude' }, process({ name = 'claude', argv0 = 'claude' }) },
+    })
+    t.eq(rex.new(fake, { env = env }).list_agents(), {})
+    t.eq(rex.new(fake, { env = { REX_SESSION = 'session:s' } }).list_agents(), {})
+  end)
+
   t.it('splits beside REX_BLOCK, passing env through env(1)', function()
     local fake = fake_runner.new({ { { 'rex', 'split' }, { stdout = '{"block_ids":["block:new"]}' } } })
     local agent = rex.new(fake, { env = env }).split('/repo', { 'codex' }, { env = { AGENT_WORKFLOW_NVIM = '/sock' } })
@@ -140,5 +149,13 @@ t.describe('rex adapter', function()
     t.eq(seen[1].raw.type, 'session_event')
     handle.stop()
     t.truthy(stream.stopped)
+  end)
+
+  t.it('passes the exit callback to the stream', function()
+    local fake = fake_runner.new()
+    local exited = false
+    rex.new(fake, { env = env }).events(function() end, function() exited = true end)
+    fake.streams[1].on_exit(1)
+    t.truthy(exited)
   end)
 end)

@@ -78,6 +78,7 @@ t.describe('actions', function()
     terminal.detect = function() return adapter end
     notify.stop_all()
     agent.unpin(0)
+    agent.forget_factories()
     workflow.setup({ keymaps = false, notify = false })
   end)
 
@@ -114,6 +115,32 @@ t.describe('actions', function()
     local task = task_on(path, 4)
     t.eq(task.status, 'START')
     t.eq(task.meta, { mode = 'factory', target = '%new', agent = 'codex' })
+    t.eq(vim.fn.readfile(path)[5], '  mode: factory · target: %new · agent: codex')
+  end)
+
+  t.it('keeps factory meta when pairing on a factory task', function()
+    local _, path = project_with_tasks(TASKS)
+    edit(path, 4)
+    actions.factory()
+    adapter.agents = { claude('%1'), claude('%new') }
+    edit(path, 4)
+    actions.pair()
+    t.eq(adapter.sent[1].target, '%1')
+    t.eq(task_on(path, 4).meta, { mode = 'factory', target = '%new', agent = 'claude' })
+    agent.forget_factories()
+    edit(path, 3)
+    actions.pair()
+    t.eq(adapter.sent[2].target, '%1')
+  end)
+
+  t.it('saves unsaved edits before pairing on a new task', function()
+    local _, path = project_with_tasks(TASKS)
+    edit(path, 1)
+    vim.api.nvim_buf_set_lines(0, 1, 1, false, { '- [ ] Typed just now' })
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    actions.pair()
+    t.eq(task_on(path, 2).meta, { mode = 'pair', target = '%1', agent = 'claude' })
+    t.falsy(vim.bo.modified)
   end)
 
   t.it('asks for the agent and ultracode in factory_ask', function()
@@ -162,6 +189,26 @@ t.describe('actions', function()
     t.eq(adapter.splits[1].cwd, dir .. '/repo')
     t.eq(adapter.splits[1].cmd, { 'codex', 'resume', 's1' })
     t.eq(task_on(path, 1).meta.target, '%new')
+  end)
+
+  t.it('resumes in the repo when the worktree is gone', function()
+    local dir, path = project_with_tasks({
+      '- [x] DONE Build',
+      '  mode: factory · target: %9 · session: s1 · worktree: ../../gone',
+    })
+    edit(path, 1)
+    actions.open()
+    t.eq(adapter.splits[1].cwd, dir .. '/repo')
+  end)
+
+  t.it('refuses a session id that looks like a flag', function()
+    local _, path = project_with_tasks({
+      '- [ ] PENDING Build',
+      '  mode: factory · target: %9 · session: --dangerously-skip-permissions',
+    })
+    edit(path, 1)
+    t.raises(function() actions.open() end, 'invalid session id')
+    t.eq(#adapter.splits, 0)
   end)
 
   t.it('changes the tab directory into the worktree', function()

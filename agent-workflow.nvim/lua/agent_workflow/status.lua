@@ -61,13 +61,18 @@ local function cache_key(found)
   return vim.uv.fs_realpath(found.dir) or found.dir
 end
 
-function M.refresh(found)
+local function count(found)
   counts_by_dir[cache_key(found)] = M.counts(project_tasks(found))
   for location, cached in pairs(project_by_location) do
     if cached == false then
       project_by_location[location] = nil
     end
   end
+end
+
+function M.refresh(found)
+  count(found)
+  vim.cmd('redrawstatus!')
 end
 
 local function current_project()
@@ -97,7 +102,7 @@ local function render()
     return ''
   end
   if not counts_by_dir[cache_key(found)] then
-    M.refresh(found)
+    count(found)
   end
   return format(counts_by_dir[cache_key(found)])
 end
@@ -105,6 +110,24 @@ end
 function M.statusline()
   local ok, text = pcall(render)
   return ok and text or ''
+end
+
+local COMPONENT = "%{v:lua.require'agent_workflow'.statusline()}"
+
+function M.install()
+  local line = vim.go.statusline
+  if line:find(COMPONENT, 1, true) then
+    return
+  end
+  if line == '' then
+    line = '%<%f %h%w%m%r%=%-14.(%l,%c%V%) %P'
+  end
+  local at = line:find('%=', 1, true)
+  if at then
+    vim.go.statusline = line:sub(1, at + 1) .. COMPONENT .. ' ' .. line:sub(at + 2)
+  else
+    vim.go.statusline = line .. ' ' .. COMPONENT
+  end
 end
 
 return M

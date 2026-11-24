@@ -2,6 +2,8 @@ local M = {}
 
 local PIN = 'agent_workflow_target'
 
+local factory_spawned = {}
+
 function M.kind_of(command)
   if type(command) ~= 'string' then
     return nil
@@ -30,7 +32,7 @@ function M.pick(agents, opts)
 end
 
 function M.factory_targets(tasks)
-  local targets = {}
+  local targets = vim.deepcopy(factory_spawned)
   for _, task in ipairs(tasks or {}) do
     local meta = task.meta or {}
     if meta.mode == 'factory' and meta.target then
@@ -130,7 +132,18 @@ end
 
 function M.for_factory(ctx, opts)
   opts = opts or {}
-  return M.spawn(require_adapter(ctx), { kind = opts.kind or 'claude', cwd = opts.cwd or home_dir(ctx), prompt = opts.prompt })
+  local spawned = M.spawn(require_adapter(ctx), {
+    kind = opts.kind or 'claude',
+    cwd = opts.cwd or home_dir(ctx),
+    prompt = opts.prompt,
+    resume = opts.resume,
+  })
+  factory_spawned[spawned.id] = true
+  return spawned
+end
+
+function M.forget_factories()
+  factory_spawned = {}
 end
 
 function M.send(adapter, agent, text)

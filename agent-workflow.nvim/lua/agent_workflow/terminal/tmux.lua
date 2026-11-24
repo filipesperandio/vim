@@ -1,5 +1,7 @@
 local M = {}
 
+local BUFFER = 'agent-workflow'
+
 local function kind_of(command)
   return require('agent_workflow.agent').kind_of(command)
 end
@@ -56,8 +58,8 @@ function M.new(runner, opts)
 
   function adapter.send(target, text, send_opts)
     if text:find('\n') then
-      tmux({ 'load-buffer', '-' }, { stdin = text })
-      tmux({ 'paste-buffer', '-p', '-d', '-t', target })
+      tmux({ 'load-buffer', '-b', BUFFER, '-' }, { stdin = text })
+      tmux({ 'paste-buffer', '-p', '-d', '-b', BUFFER, '-t', target })
     else
       tmux({ 'send-keys', '-t', target, '-l', '--', text })
     end

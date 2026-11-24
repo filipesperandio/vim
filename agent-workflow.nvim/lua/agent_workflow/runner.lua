@@ -8,7 +8,7 @@ end
 
 local function stream(cmd, on_line, on_exit)
   local pending = ''
-  local process = vim.system(cmd, {
+  local ok, process = pcall(vim.system, cmd, {
     text = true,
     stdout = function(_, data)
       if not data then
@@ -25,6 +25,9 @@ local function stream(cmd, on_line, on_exit)
       vim.schedule(function() on_exit(result.code) end)
     end
   end)
+  if not ok then
+    return nil
+  end
   return { stop = function() process:kill('sigterm') end }
 end
 

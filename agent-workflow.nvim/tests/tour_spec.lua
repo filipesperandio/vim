@@ -55,6 +55,24 @@ t.describe('tour.parse', function()
     t.eq(tours[3].steps[1].path, BASE .. '/My File.md')
   end)
 
+  t.it('reads an indented tour under the task, with wrapped notes', function()
+    local parsed = tour.parse({
+      '- [ ] PENDING Fix',
+      '  ## Tour: Fix',
+      '  1. [a](../../a.rb#L3) one',
+      '     wraps here',
+      '  2. [b](<../../my dir/b.rb#L9>) two',
+      '- [ ] Next',
+      '  3. [c](c.rb) outside',
+    }, BASE)
+    t.eq(#parsed, 1)
+    t.eq(parsed[1].title, 'Fix')
+    t.eq(parsed[1].steps, {
+      { path = '/work/projects/p/a.rb', lnum = 3, label = 'a', text = 'one wraps here' },
+      { path = '/work/projects/p/my dir/b.rb', lnum = 9, label = 'b', text = 'two' },
+    })
+  end)
+
   t.it('returns nothing without tours', function()
     t.eq(tour.parse({ '# Tasks', '- [a](a.md)' }, BASE), {})
   end)

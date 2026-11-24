@@ -3,7 +3,12 @@ local M = {}
 M.STATUSES = { 'START', 'IN_PROGRESS', 'PENDING', 'DONE' }
 
 local SEPARATOR = ' · '
-local KNOWN_META = { mode = true, session = true, worktree = true, target = true, agent = true }
+local META_ORDER = { 'mode', 'session', 'worktree', 'target', 'agent' }
+local META_RANK = {}
+for rank, key in ipairs(META_ORDER) do
+  META_RANK[key] = rank
+end
+local MODES = { pair = true, factory = true }
 local is_status = {}
 for _, status in ipairs(M.STATUSES) do
   is_status[status] = true
@@ -22,14 +27,26 @@ function M.parse_line(line)
   local status = word and is_status[word] and word or nil
   return {
     indent = indent,
-    checked = box ~= ' ',
+    checked = box ~= ' ' or status == 'DONE',
     status = status,
     title = trim(status and remainder or rest),
   }
 end
 
+local function is_meta(meta, keys)
+  if MODES[meta.mode] then
+    return true
+  end
+  for _, key in ipairs(keys) do
+    if not META_RANK[key] or meta[key]:find('%s') then
+      return false
+    end
+  end
+  return true
+end
+
 local function parse_meta(line)
-  local meta, keys, known = {}, {}, false
+  local meta, keys = {}, {}
   for _, part in ipairs(vim.split(trim(line), SEPARATOR, { plain = true })) do
     local key, value = part:match('^([%w_]+):%s*(.-)%s*$')
     if not key or meta[key] then
@@ -37,9 +54,8 @@ local function parse_meta(line)
     end
     meta[key] = value
     table.insert(keys, key)
-    known = known or KNOWN_META[key] ~= nil
   end
-  if keys[1] == 'Result' or not known then
+  if not is_meta(meta, keys) then
     return nil
   end
   return meta, keys
@@ -52,7 +68,7 @@ end
 local function parse_task(lines, lnum, head)
   local task = vim.tbl_extend('force', head, { line = lnum, last_line = lnum, meta = {}, meta_keys = {} })
   local i = lnum + 1
-  while lines[i] and is_child(lines[i], head.indent) do
+  while lines[i] and is_child(lines[i], head.indent) and not M.parse_line(lines[i]) do
     local result = lines[i]:match('^%s+Result:%s*(.*)$')
     if result then
       if not task.result_line then
@@ -90,6 +106,14 @@ local function task_at(lines, line)
     end
   end
   return nil
+end
+
+local function locate(lines, wanted)
+  local found = task_at(lines, wanted.line)
+  if found and found.title == wanted.title then
+    return found
+  end
+  return M.find(M.parse(lines), { title = wanted.title })
 end
 
 function M.at(tasks, lnum)
@@ -148,7 +172,13 @@ local function merge_meta(task, changes)
     end
     meta[key] = value or nil
   end
-  table.sort(added)
+  table.sort(added, function(a, b)
+    local rank_a, rank_b = META_RANK[a] or #META_ORDER + 1, META_RANK[b] or #META_ORDER + 1
+    if rank_a ~= rank_b then
+      return rank_a < rank_b
+    end
+    return a < b
+  end)
   local keys = {}
   for _, key in ipairs(vim.list_extend(vim.deepcopy(task.meta_keys), added)) do
     if meta[key] ~= nil then
@@ -176,9 +206,13 @@ local function new_block(lines, task, changes)
     return lnum - task.line + 1
   end
 
-  if changes.status ~= nil then
+  local status = changes.status
+  if status == nil then
+    status = task.status
+  end
+  if changes.status ~= nil or status == 'DONE' then
     local bullet = block[1]:match('^%s*([-*])')
-    local status = changes.status or nil
+    status = status or nil
     block[1] = head_line(task.indent, bullet, status == 'DONE', status, task.title)
   end
 
@@ -256,8 +290,16 @@ function M.read(path)
   return M.parse(read_file(path))
 end
 
+function M.read_disk(path)
+  return M.parse(read_file(path))
+end
+
 local function task_at_line(lines, line, where)
   return task_at(lines, line) or error(string.format('tasks: no task at %s:%d', where, line), 0)
+end
+
+local function located(lines, wanted, where)
+  return locate(lines, wanted) or error(string.format('tasks: no task "%s" in %s', wanted.title, where), 0)
 end
 
 function M.update_buffer(bufnr, line, changes)
@@ -269,16 +311,18 @@ function M.update_buffer(bufnr, line, changes)
   return new_task
 end
 
-function M.update_file(path, line, changes)
+local function reload(path)
   local bufnr = loaded_buffer(path)
-  if bufnr then
-    local task = M.update_buffer(bufnr, line, changes)
-    vim.api.nvim_buf_call(bufnr, function() vim.cmd('silent write') end)
-    return task
+  if bufnr and not vim.bo[bufnr].modified then
+    vim.api.nvim_buf_call(bufnr, function() vim.cmd('silent! edit!') end)
   end
+end
+
+function M.update_file(path, task, changes)
   local lines = read_file(path)
-  local new_lines, new_task = M.update(lines, task_at_line(lines, line, path), changes)
+  local new_lines, new_task = M.update(lines, located(lines, task, path), changes)
   vim.fn.writefile(new_lines, path)
+  reload(path)
   return new_task
 end
 

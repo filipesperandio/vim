@@ -69,6 +69,29 @@ t.describe('tasks.parse', function()
     local task = tasks.parse({ '- [ ] x', '  mode: pair · reviewer: me' })[1]
     t.eq(task.meta_keys, { 'mode', 'reviewer' })
   end)
+
+  t.it('reads a known key line without mode as meta', function()
+    t.eq(tasks.parse({ '- [ ] x', '  worktree: ../wt · session: s1' })[1].meta, { worktree = '../wt', session = 's1' })
+  end)
+
+  t.it('does not read prose that names a meta key as meta', function()
+    local task = tasks.parse({ '- [ ] Speed up', '  target: p95 under 200ms' })[1]
+    t.eq(task.meta_line, nil)
+    t.eq(task.last_line, 2)
+  end)
+
+  t.it('leaves a nested task its own meta and Result lines', function()
+    local parsed = tasks.parse({ '- [ ] Parent', '  - [ ] Child', '    mode: factory · target: %5', '    Result: child result' })
+    t.eq(parsed[1].meta, {})
+    t.eq(parsed[1].result, nil)
+    t.eq(parsed[1].last_line, 1)
+    t.eq(parsed[2].meta, { mode = 'factory', target = '%5' })
+    t.eq(parsed[2].result, 'child result')
+  end)
+
+  t.it('counts DONE as ticked', function()
+    t.eq(tasks.parse({ '- [ ] DONE Ship' })[1].checked, true)
+  end)
 end)
 
 t.describe('tasks.at and tasks.find', function()
@@ -153,6 +176,34 @@ t.describe('tasks.update', function()
     t.eq(task.result_line, 12)
   end)
 
+  t.it('writes new meta keys in the canonical order', function()
+    local lines = update({ '- [ ] Build' }, 1, {
+      status = 'START',
+      meta = { target = '%12', agent = 'claude', zeta = '1', mode = 'factory', session = false },
+    })
+    t.eq(lines, { '- [ ] START Build', '  mode: factory · target: %12 · agent: claude · zeta: 1' })
+  end)
+
+  t.it('keeps a nested task out of its parent update', function()
+    local lines = { '- [ ] Parent', '  - [ ] Child', '    mode: factory · target: %5' }
+    t.eq(update(lines, 1, { meta = { mode = 'pair', target = '%9' } }), {
+      '- [ ] Parent',
+      '  mode: pair · target: %9',
+      '  - [ ] Child',
+      '    mode: factory · target: %5',
+    })
+  end)
+
+  t.it('adds a meta line instead of overwriting prose', function()
+    local lines = update({ '- [ ] Speed up', '  target: p95 under 200ms' }, 1, { meta = { mode = 'pair', target = '%9' } })
+    t.eq(lines, { '- [ ] Speed up', '  mode: pair · target: %9', '  target: p95 under 200ms' })
+  end)
+
+  t.it('ticks an unticked DONE task on the next write', function()
+    local lines = update({ '- [ ] DONE Ship' }, 1, { meta = { mode = 'pair' } })
+    t.eq(lines, { '- [x] DONE Ship', '  mode: pair' })
+  end)
+
   t.it('uses the indent of nested tasks', function()
     local lines = update({ '- [ ] parent', '    - [ ] child' }, 2, { meta = { mode = 'pair' }, result = 'ok' })
     t.eq(lines, { '- [ ] parent', '    - [ ] child', '      mode: pair', '      Result: ok' })
@@ -189,8 +240,18 @@ t.describe('tasks files and buffers', function()
     t.eq(#tasks.read(path), 5)
   end)
 
+  local function task_at(line)
+    return tasks.at(tasks.read(path), line)
+  end
+
+  t.it('reads the disk even when the buffer is modified', function()
+    vim.cmd('noautocmd edit ' .. path)
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, { '- [ ] Fifth' })
+    t.eq(#tasks.read_disk(path), 4)
+  end)
+
   t.it('updates the file when no buffer has it', function()
-    local task = tasks.update_file(path, 4, { status = 'PENDING' })
+    local task = tasks.update_file(path, task_at(4), { status = 'PENDING' })
     t.eq(task.status, 'PENDING')
     t.eq(vim.fn.readfile(path)[4], '- [ ] PENDING Add retry to webhook sender')
   end)
@@ -198,7 +259,7 @@ t.describe('tasks files and buffers', function()
   t.it('updates and saves a loaded buffer', function()
     vim.cmd('noautocmd edit ' .. path)
     local bufnr = vim.api.nvim_get_current_buf()
-    tasks.update_file(path, 3, { status = 'START', meta = { mode = 'factory' } })
+    tasks.update_file(path, task_at(3), { status = 'START', meta = { mode = 'factory' } })
     t.eq(vim.api.nvim_buf_get_lines(bufnr, 2, 4, false), { '- [ ] START Write the parser', '  mode: factory' })
     t.falsy(vim.bo[bufnr].modified)
     t.eq(vim.fn.readfile(path)[4], '  mode: factory')
@@ -213,7 +274,31 @@ t.describe('tasks files and buffers', function()
     t.eq(vim.api.nvim_buf_line_count(bufnr), #SAMPLE - 1)
   end)
 
-  t.it('raises when no task starts on the line', function()
-    t.raises(function() tasks.update_file(path, 5, { status = 'DONE' }) end, 'tasks: no task at')
+  t.it('raises when the task is gone', function()
+    t.raises(function() tasks.update_file(path, { line = 5, title = 'Missing' }, { status = 'DONE' }) end, 'tasks: no task "Missing"')
+  end)
+
+  t.it('keeps what the agent wrote on disk when the buffer is stale', function()
+    vim.fn.writefile({ '- [ ] One', '- [ ] Two' }, path)
+    vim.cmd('noautocmd edit ' .. path)
+    local bufnr = vim.api.nvim_get_current_buf()
+    local stale = tasks.parse(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false))[1]
+    vim.fn.writefile({ '- [ ] Zero', '- [ ] IN_PROGRESS One', '  mode: factory · target: %5 · worktree: /w', '- [ ] Two' }, path)
+    tasks.update_file(path, stale, { meta = { session = 'abc' } })
+    local expected = { '- [ ] Zero', '- [ ] IN_PROGRESS One', '  mode: factory · target: %5 · worktree: /w · session: abc', '- [ ] Two' }
+    t.eq(vim.fn.readfile(path), expected)
+    t.eq(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), expected)
+    t.falsy(vim.bo[bufnr].modified)
+  end)
+
+  t.it('writes the disk and leaves unsaved buffer edits alone', function()
+    vim.cmd('noautocmd edit ' .. path)
+    local bufnr = vim.api.nvim_get_current_buf()
+    vim.api.nvim_buf_set_lines(bufnr, 0, 1, false, { '# Unsaved heading' })
+    tasks.update_file(path, tasks.read_disk(path)[1], { status = 'START' })
+    t.eq(vim.fn.readfile(path)[1], '# Tasks')
+    t.eq(vim.fn.readfile(path)[3], '- [ ] START Write the parser')
+    t.eq(vim.api.nvim_buf_get_lines(bufnr, 0, 1, false), { '# Unsaved heading' })
+    t.truthy(vim.bo[bufnr].modified)
   end)
 end)

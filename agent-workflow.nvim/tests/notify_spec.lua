@@ -103,6 +103,36 @@ t.describe('notify.watch_tasks', function()
     vim.cmd('bwipeout!')
   end)
 
+  t.it('notifies disk transitions while the buffer has unsaved edits', function()
+    local _, path = project_with_tasks({ '- [ ] START One' })
+    vim.cmd('noautocmd edit ' .. vim.fn.fnameescape(path))
+    vim.api.nvim_buf_set_lines(0, -1, -1, false, { '- [ ] Unsaved' })
+    notify.watch_tasks(path)
+    write(path, { '- [ ] PENDING One' })
+    watchers[1].on_change(path)
+    t.eq(texts(), { 'One: PENDING' })
+    vim.cmd('bwipeout!')
+  end)
+
+  t.it('stops watching a wiped tasks file unless a factory task is open', function()
+    local _, idle = project_with_tasks({ '- [ ] START One' })
+    local _, busy = project_with_tasks({ '- [ ] START Two', '  mode: factory · target: %3' })
+    notify.watch_tasks(idle)
+    notify.watch_tasks(busy)
+    notify.unwatch(idle, { keep_factory = true })
+    notify.unwatch(busy, { keep_factory = true })
+    t.truthy(watchers[1].stopped)
+    t.falsy(watchers[2].stopped)
+  end)
+
+  t.it('drops watchers of deleted files', function()
+    local _, path = project_with_tasks({ '- [ ] START One', '  mode: factory · target: %3' })
+    notify.watch_tasks(path)
+    os.remove(path)
+    t.eq(notify.known_targets(), {})
+    t.truthy(watchers[1].stopped)
+  end)
+
   t.it('refreshes the statusline counts for the project', function()
     local dir, path = project_with_tasks({ '- [ ] START One' })
     notify.watch_tasks(path)
@@ -186,6 +216,20 @@ t.describe('notify.follow_rex', function()
     t.eq(notify.follow_rex({ supports = { events = false } }, {}), nil)
   end)
 
+  t.it('drops an exited stream and reports the exit', function()
+    local adapter = rex_adapter()
+    local exited = false
+    function adapter.events(on_event, on_exit)
+      adapter.emit, adapter.exit = on_event, on_exit
+      return { stop = function() adapter.stopped = true end }
+    end
+    notify.follow_rex(adapter, {}, function() exited = true end)
+    adapter.exit()
+    t.truthy(exited)
+    notify.stop_all()
+    t.falsy(adapter.stopped, 'the exited stream is not stopped again')
+  end)
+
   t.it('stops the event stream with stop_all', function()
     local adapter = rex_adapter()
     notify.follow_rex(adapter, {})
@@ -240,6 +284,27 @@ t.describe('notify.on_hook', function()
       '  mode: factory · target: %7 · agent: claude · session: new-session',
     })
     t.eq(messages, {}, 'SessionStart is silent')
+  end)
+
+  t.it('does not record sessions on pair tasks', function()
+    local lines = {
+      '- [ ] START One',
+      '  mode: pair · target: %7',
+      '- [ ] START Two',
+      '  mode: pair · target: %7',
+    }
+    local path = watched(lines)
+    notify.on_hook('claude', vim.json.encode({ hook_event_name = 'SessionStart', session_id = 's-2' }), '%7')
+    flush()
+    t.eq(vim.fn.readfile(path), lines)
+  end)
+
+  t.it('records sessions only on SessionStart', function()
+    local lines = { '- [ ] START Add retry', '  mode: factory · target: %7 · session: s-1' }
+    local path = watched(lines)
+    notify.on_hook('claude', vim.json.encode({ hook_event_name = 'Stop', session_id = 's-other' }), '%7')
+    flush(function() return #messages > 0 end)
+    t.eq(vim.fn.readfile(path), lines)
   end)
 
   t.it('ignores payloads that are not JSON objects', function()

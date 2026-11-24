@@ -23,7 +23,10 @@ local function write_tasks(lines)
 end
 
 t.describe('agent', function()
-  t.before_each(function() agent.unpin(0) end)
+  t.before_each(function()
+    agent.unpin(0)
+    agent.forget_factories()
+  end)
 
   t.it('recognizes Claude, its version title and Codex', function()
     t.eq(agent.kind_of('claude'), 'claude')
@@ -124,6 +127,13 @@ t.describe('agent', function()
     local project = { root = vim.fs.dirname(dir), dir = dir, name = vim.fs.basename(dir), index = { branches = {} } }
     local adapter = fake_adapter({ claude('%1'), claude('%2') })
     t.eq(agent.for_pair({ adapter = adapter, tabpage = 0, project = project }).id, '%1')
+  end)
+
+  t.it('skips factory agents it spawned even when no file records them', function()
+    local spawner = fake_adapter({})
+    agent.for_factory({ adapter = spawner }, { cwd = '/wt' })
+    local adapter = fake_adapter({ claude('%1'), claude('%new') })
+    t.eq(agent.for_pair({ adapter = adapter, tabpage = 0 }).id, '%1')
   end)
 
   t.it('spawns and pins Claude in the repo when no agent is free', function()

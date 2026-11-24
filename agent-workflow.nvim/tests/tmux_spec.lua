@@ -42,8 +42,8 @@ t.describe('tmux adapter', function()
     local fake = fake_runner.new()
     tmux.new(fake).send('%2', 'one\ntwo')
     t.eq(cmds(fake), {
-      { 'tmux', 'load-buffer', '-' },
-      { 'tmux', 'paste-buffer', '-p', '-d', '-t', '%2' },
+      { 'tmux', 'load-buffer', '-b', 'agent-workflow', '-' },
+      { 'tmux', 'paste-buffer', '-p', '-d', '-b', 'agent-workflow', '-t', '%2' },
       { 'tmux', 'send-keys', '-t', '%2', 'Enter' },
     })
     t.eq(fake.calls[1].opts.stdin, 'one\ntwo')

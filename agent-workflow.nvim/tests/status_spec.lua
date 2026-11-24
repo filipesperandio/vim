@@ -86,6 +86,15 @@ t.describe('status.statusline', function()
     t.eq(status.statusline(), 'S1')
   end)
 
+  t.it('installs the counts before the ruler once', function()
+    local saved = vim.go.statusline
+    vim.go.statusline = '%f%=%l'
+    status.install()
+    status.install()
+    t.eq(vim.go.statusline, "%f%=%{v:lua.require'agent_workflow'.statusline()} %l")
+    vim.go.statusline = saved
+  end)
+
   t.it('works as a statusline expression', function()
     vim.cmd('noautocmd edit ' .. tasks_path)
     local text = vim.api.nvim_eval_statusline("%{v:lua.require'agent_workflow.status'.statusline()}", {}).str

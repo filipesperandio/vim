@@ -105,8 +105,11 @@ function M.new(runner, opts)
         window = block.window_id
       end
     end
+    if not window then
+      return {}
+    end
     return vim.tbl_filter(function(block)
-      return block.creator_name == TERMINAL and (not window or block.window_id == window)
+      return block.creator_name == TERMINAL and block.window_id == window
     end, blocks)
   end
 
@@ -173,13 +176,13 @@ function M.new(runner, opts)
     return result and M.status_of(result.records) or nil
   end
 
-  function adapter.events(on_event)
+  function adapter.events(on_event, on_exit)
     return runner.stream(scoped({ 'events', '--json' }), function(line)
       local event = M.event_of(line)
       if event then
         on_event(event)
       end
-    end)
+    end, on_exit)
   end
 
   return adapter

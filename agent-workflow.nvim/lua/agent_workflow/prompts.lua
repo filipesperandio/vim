@@ -25,7 +25,7 @@ function M.factory(opts)
   local sentences = {
     string.format('Work on %s on your own until it is done or you are blocked; do not wait for me.', task_ref(opts.tasks_path, opts.task)),
     'Create a git worktree for it and add "session: <your session id> · worktree: <its path>" to the task\'s meta line, keeping the keys already there.',
-    'Set the task to IN_PROGRESS, then to DONE or PENDING with a "Result:" line and ' .. tour(opts.task) .. '.',
+    'Set the task to IN_PROGRESS, then to DONE (and tick its checkbox) or PENDING with a "Result:" line and ' .. tour(opts.task) .. '.',
     string.format('Record decisions in %s.', decisions_path(opts.tasks_path)),
   }
   if opts.ultra_code and opts.kind ~= 'codex' then
