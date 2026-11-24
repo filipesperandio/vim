@@ -44,7 +44,7 @@ Rules:
 
 - Task line: `^(%s*)[-*] %[([ xX])%] (.*)$`. The first word of the rest is the status when it is one of the four status words; the remainder is `title`.
 - Block: the task line plus the following non-blank lines indented deeper than `indent`. A blank line or a line at `indent` or shallower ends it.
-- Meta line: the first child line made of `key: value` pairs joined by ` · ` (U+00B7 with a space each side), whose first key is not `Result`. Keys match `[%w_]+`. Values are kept verbatim; `worktree` stays relative to the tasks file's directory when written relative.
+- Meta line: the first child line made of `key: value` pairs joined by ` · ` (U+00B7 with a space each side), whose first key is not `Result` and with at least one known meta key (so a pair-mode line such as `What: ...` is not read as meta). A new meta line goes right under the task line; a new Result line at the end of the block. Keys match `[%w_]+`. Values are kept verbatim; `worktree` stays relative to the tasks file's directory when written relative.
 - Result line: the first child line matching `^%s+Result:%s*(.*)$`.
 - Known meta keys: `mode` (`pair` | `factory`), `session` (agent session id), `worktree`, `target` (terminal target id, see Agent), `agent` (`claude` | `codex`). Unknown keys are preserved.
 - `checked` and `DONE` go together: the writer ticks the box when it writes `DONE` and clears it for any other status.
@@ -63,7 +63,7 @@ Rules:
 }
 ```
 
-A note line, after leading whitespace and an optional comment leader, starts with `>> ` or `<< ` (the marker followed by a space, or the marker at end of line). Comment leaders: the part of the buffer's `commentstring` before `%s`, trimmed, plus the fallbacks `#`, `--`, `//`, `"`, `;`, `<!--`, `/*`, `*`. `cat <<EOF` and `a >> b` are not notes.
+A note line, after leading whitespace and an optional comment leader, starts with `>> ` or `<< ` (the marker followed by a space, or the marker at end of line). Comment leaders: the part of the buffer's `commentstring` before `%s`, trimmed, plus the fallbacks `#`, `--`, `//`, `"`, `;`, `<!--`, `/*`, `*`. `cat <<EOF` and `a >> b` are not notes. A note with no comment leader counts in any file type. `collect` re-checks hits with the fallback leaders only, so an unusual leader (LaTeX `%`) is missed there but found by `at`.
 
 ### Tour
 
@@ -202,18 +202,19 @@ tmux, following `shared/tmux-ai.vim`:
 
 - list: `tmux list-panes -F '#{pane_id} #{pane_index} #{pane_current_command}'`. `claude` or a version string (`^%d+%.%d+%.%d+$`, Claude's process title) is Claude; `codex` is Codex; anything else is not an agent.
 - split: `tmux split-window -h -P -F '#{pane_id}' -c <cwd> [-e K=V ...] -- <cmd...>`.
-- send: single line `tmux send-keys -t <id> -l <text>`; multi-line `tmux load-buffer -` (stdin = text) then `tmux paste-buffer -p -d -t <id>`; then `tmux send-keys -t <id> Enter` when submitting.
+- send: single line `tmux send-keys -t <id> -l -- <text>`; multi-line `tmux load-buffer -` (stdin = text) then `tmux paste-buffer -p -d -t <id>`; then `tmux send-keys -t <id> Enter` when submitting.
 - focus: `tmux select-pane -t <id>`.
 - Integration tests use `tmux -L agent-workflow-test` only, and kill it after (`tmux -L agent-workflow-test kill-server`). For that, `M.new(runner, { socket = 'agent-workflow-test' })` prefixes every tmux call with `-L <socket>`.
 
 Rex (verify every verb with `rex <cmd> --help` and `rex skill show` before relying on it):
 
-- list: `rex block ls --json` scoped to the window of `$REX_BLOCK`; kind from each block's process (`rex block call -b <id> process`).
+- Every call adds `-s $REX_SESSION` when it is set. `M.new(runner, { env = table })` reads `REX_SESSION`/`REX_BLOCK` from `env` (default `vim.env`).
+- list: `rex block ls --json` scoped to the window of `$REX_BLOCK`, in listing order; kind from each block's process (`rex block call -b <id> process`).
 - split: `rex split -b $REX_BLOCK --cwd <cwd> -- <cmd...>` (env through `env K=V` prefix if Rex has no env flag); the new block id from its output.
-- send: `rex send -b <id> <text>`, then `rex send-key -b <id> enter` when submitting.
+- send: single line `rex send -b <id> -- <text>`; multi-line as a paste event, `rex api call block.event -` with `{ block_id, event = { type = 'paste', payload = { text } } }` on stdin (a newline in `rex send` would press Enter); then `rex send-key -b <id> enter` when submitting.
 - focus: `rex focus <id>`.
 - status: `rex block call -b <id> program_status`, mapped onto the four states.
-- events: `runner.stream({ 'rex', 'events', '--json' }, ...)`, one JSON object per line, mapped onto `{ target, state, raw }`; lines that are not about a block are dropped.
+- events: `runner.stream({ 'rex', 'events', '-s', $REX_SESSION, '--json' }, ...)` (block events only arrive on a session-scoped stream), one JSON object per line, mapped onto `{ target, state, raw }`; lines that are not about a block are dropped.
 
 ## Modules
 
@@ -222,7 +223,11 @@ Rex (verify every verb with `rex <cmd> --help` and `rex skill show` before relyi
 ```lua
 setup(opts) -> config        -- (effect) merges opts over defaults, registers keymaps (when config.keymaps),
                              -- the BufRead autocmd that calls notify.watch_tasks for */changes/*/tasks.md (when config.notify)
+                             -- and, inside Rex, notify.follow_rex(adapter, notify.known_targets)
 config() -> config
+run(subcommand, ...) -> nil  -- (effect) dispatches to actions[subcommand], reporting errors with vim.notify
+subcommands() -> string[]
+statusline() -> string       -- status.statusline()
 keys                         -- { { '<suffix>', '<subcommand>' }, ... }; mapped as '<leader>a' .. suffix
 ```
 
@@ -303,13 +308,15 @@ factory_targets(tasks) -> table<id, true>             -- meta.target of tasks wi
 pinned(tabpage) -> id | nil                           -- tab-local, t:agent_workflow_target
 pin(target, tabpage) -> nil
 unpin(tabpage) -> nil
-command(kind, opts) -> string[]                       -- opts: { resume?: session_id }
-  -- claude: { 'claude' } | { 'claude', '--resume', id }; codex: { 'codex' } | { 'codex', 'resume', id }
-spawn(adapter, opts) -> Agent                         -- (effect) opts: { cwd, kind, resume? };
+command(kind, opts) -> string[]                       -- opts: { resume?: session_id, prompt?: string }
+  -- claude: { 'claude' } | { 'claude', '--resume', id }; codex: { 'codex' } | { 'codex', 'resume', id };
+  -- prompt is appended as the last argument, so a new agent starts on it without keys typed into a starting process
+spawn(adapter, opts) -> Agent                         -- (effect) opts: { cwd, kind, resume?, prompt? };
   -- splits with env AGENT_WORKFLOW_NVIM = vim.v.servername so the hook script can reach this Neovim
-for_pair(ctx) -> Agent                                -- (effect) pinned agent if still listed, else pick() excluding
-  -- factory_targets of the project's tasks, else spawn claude in project.index.repo (or project.dir) and pin it
-for_factory(ctx, opts) -> Agent                       -- (effect) always spawns; opts: { kind, cwd }
+for_pair(ctx, opts) -> Agent, spawned                 -- (effect) pinned agent if still listed, else pick() excluding
+  -- factory_targets of the project's tasks, else spawn claude in project.index.repo (or project.dir) with opts.prompt and pin it;
+  -- spawned is true when the prompt already went in on the command line
+for_factory(ctx, opts) -> Agent                       -- (effect) always spawns; opts: { kind, cwd, prompt? }
 send(adapter, agent, text) -> nil                     -- (effect) adapter.send(agent.id, text, { submit = true })
 ```
 
@@ -319,7 +326,8 @@ Pure string builders. Messages are short and point at files.
 
 ```lua
 pair({ tasks_path, task }) -> string
-factory({ tasks_path, task, kind, ultra_code }) -> string   -- includes "use ultra_code" when ultra_code
+factory({ tasks_path, task, kind, ultra_code }) -> string   -- includes "Use ultracode." when ultra_code and kind ~= 'codex';
+  -- asks the agent to add session and worktree to the meta line, keeping the keys already there (target, agent)
 resolve_note(note) -> string                                -- names note.path:note.lnum
 resolve_file(path) -> string
 ```
@@ -331,15 +339,20 @@ Wording follows design.md "Prompts". Paths in prompts are absolute.
 ```lua
 transitions(old_tasks, new_tasks) -> { { task = Task, from = status|nil, to = status|nil } }
   -- tasks matched by title; only changed statuses are listed
-watch(path, on_change) -> { stop = fun() }            -- (effect) vim.uv fs_event, debounced 200 ms, re-armed after rename (editors write by rename)
+watch(path, on_change) -> { stop = fun() }            -- (effect) vim.uv fs_event on the parent directory filtered by file name,
+  -- debounced 200 ms; survives rename-writes without re-arming (a re-armed file watch misses writes on macOS)
 watch_tasks(path) -> nil                              -- (effect) idempotent per path; on change: checktime the buffer,
-  -- notify transitions to PENDING or DONE ("<title>: PENDING"), status.refresh
-follow_rex(adapter, known_targets) -> { stop = fun() } | nil   -- (effect) notify blocked/error for known targets
-on_hook(source, raw_json) -> 'ok'                     -- (effect) entry point for bin/agent-workflow-hook via --remote-expr
+  -- notify transitions to PENDING or DONE ("<title>: PENDING"), status.refresh; sets buffer-local autoread
+follow_rex(adapter, known_targets) -> { stop = fun() } | nil   -- (effect) notify blocked/error for known targets;
+  -- known_targets: table<id, true|label> or a function returning one (read on each event)
+known_targets() -> table<id, title>                   -- targets of watched tasks not DONE
+on_hook(source, raw_json, target) -> 'ok'                     -- (effect) entry point for bin/agent-workflow-hook via --remote-expr
   -- source: 'claude' | 'codex'; raw_json: the agent's payload, decoded and normalized here to
   -- { source, event = string, session_id = string|nil, message = string|nil, cwd = string|nil }
   -- Claude: hook_event_name, session_id, message, cwd; Codex: type, thread-id, last-assistant-message
   -- notifies "<task title>: <message>" when session_id matches a task's meta.session, else "<source>: <message>"
+  -- target ($TMUX_PANE or $REX_BLOCK from the hook): records session_id on the last watched task not DONE whose meta.target
+  -- matches, so a new factory session is tied to its task; SessionStart itself is silent
 stop_all() -> nil
 ```
 
@@ -363,8 +376,8 @@ One function per subcommand, each **(effect)**, built from the modules above. `c
 | Function | Does |
 | --- | --- |
 | `project()` | find_root, create_root when missing, `vim.ui.input` for the name, confirm `repo:` (skipped when the root is inside that repo), scaffold, `:tcd`, `:edit` the proposal |
-| `pair()` | task under cursor → `update_file(meta mode=pair, target, agent)` → `agent.send(prompts.pair)` |
-| `factory()` | config defaults → status `START`, meta `mode=factory`, `target`, `agent` → `for_factory` → send `prompts.factory` |
+| `pair()` | task under cursor → `for_pair` with `prompts.pair` (sent with `agent.send` unless just spawned) → `update_file(meta mode=pair, target, agent)` |
+| `factory()` | config defaults → `for_factory` with `prompts.factory` as the first prompt → status `START`, meta `mode=factory`, `target`, `agent` (old `session` dropped) → `notify.watch_tasks` |
 | `factory_ask()` | as `factory`, asking agent (`vim.ui.select` claude/codex) and ultra_code (yes/no) |
 | `note()` | `notes.open` |
 | `resolve()` | note under cursor → send `prompts.resolve_note` to the pair agent |
@@ -390,7 +403,7 @@ agent-workflow-hook claude          # Claude Code hook: JSON payload on stdin (s
 agent-workflow-hook codex '<json>'  # Codex notify: JSON payload as the last argument (type, thread-id / session id, last-assistant-message)
 ```
 
-Runs `nvim --server "$addr" --remote-expr "v:lua.require'agent_workflow.notify'.on_hook('<source>', '<json>')"` with the raw payload, single quotes doubled; `on_hook` decodes and normalizes it. `$addr` is `$AGENT_WORKFLOW_NVIM`, else `$NVIM`; with neither, it exits silently. It always exits 0 so a hook never fails the agent. POSIX sh plus `nvim`, no `jq`.
+Runs `nvim --server "$addr" --remote-expr "v:lua.require'agent_workflow.notify'.on_hook('<source>', '<json>', '<target>')"` with the raw payload, single quotes doubled; `on_hook` decodes and normalizes it. `$addr` is `$AGENT_WORKFLOW_NVIM`, else `$NVIM`; with neither, it exits silently. It always exits 0 so a hook never fails the agent. POSIX sh plus `nvim`, no `jq`.
 
 ## Tests
 

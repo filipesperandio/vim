@@ -1,25 +1,141 @@
 # agent-workflow.nvim
 
-Drive coding agents from project files in Neovim: tasks, notes and tours live in markdown, and every action is a key under `,a`. Neovim 0.12, tmux or Rex.
+Drive coding agents (Claude Code, Codex) from project files in Neovim. Tasks, notes and tours live in markdown; every action is a key under `,a` and a `:AgentWorkflow` subcommand. Agents run in the tmux window or Rex tab next to Neovim.
 
-Status: scaffold. Module contracts are in [INTERFACES.md](INTERFACES.md).
+Requires Neovim 0.12, and tmux or Rex for anything that talks to an agent. `rg` is used for `,aq` when present. Module contracts are in [INTERFACES.md](INTERFACES.md).
 
 ## Install
 
+lazy.nvim:
+
 ```lua
-{ dir = '~/.vim/agent-workflow.nvim', config = function() require('agent_workflow').setup() end }
+{ dir = '~/.vim/agent-workflow.nvim', config = function() require('agent_workflow').setup() end },
 ```
 
-## Keys
+Options (defaults shown):
 
-To do.
+```lua
+require('agent_workflow').setup({
+  agent = 'claude',     -- agent for ,af: 'claude' or 'codex'
+  ultra_code = false,   -- ,af asks the agent to use ultracode
+  keymaps = true,       -- map the <leader>a keys
+  notify = true,        -- watch tasks.md files, follow Rex events
+})
+```
 
-## Hook setup
+Statusline counts for the current project (`P2 I1 S3`: PENDING, IN_PROGRESS, START; empty outside a project):
 
-To do.
+```vim
+set statusline+=%{v:lua.require'agent_workflow'.statusline()}
+```
+
+## Keys and commands
+
+Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `:AgentWorkflow <subcommand>`.
+
+| Key | Command | Does |
+| --- | --- | --- |
+| `,ap` | `project` | Start a project: asks for the name, confirms `repo:`, writes `_index.md` and `changes/<name>/proposal.md`, `:tcd` into it and opens the proposal. |
+| `,aa` | `pair` | Pair on the task under the cursor: reuses the pinned or last agent in the tab (Claude, then Codex, skipping factory sessions), or starts Claude in the project's `repo:` and pins it. |
+| `,af` | `factory` | Factory mode with the defaults: a new agent in a new split, the task marked `START` with `mode: factory`. |
+| `,aF` | `factory_ask` | Factory mode, asking for the agent and, for Claude, whether to use ultracode. |
+| `,an` | `note` | Open a `>> ` line above the cursor in insert mode (inside a comment in code). |
+| `,ar` | `resolve` | Send the note under the cursor to the pair agent. |
+| `,aR` | `resolve_file` | Send every note in the file to the pair agent. |
+| `,aq` | `notes` | `>>` and `<<` notes in the project and its `repo:` into quickfix. |
+| `,at` | `tour` | The task's latest tour into quickfix. |
+| `,ao` | `open` | Focus the task's agent; if it is gone, resume its session (`claude --resume <id>` or `codex resume <id>`) in a split in the worktree. |
+| `,aw` | `worktree` | `:tcd` into the task's worktree. |
+| `,as` | `status` | Tasks not `DONE` across the project into quickfix, `PENDING` first. |
+| `,aP` | `pin [target]` | Pin the agent for this tab: the given pane or block id, or pick one from a list. |
+
+The pair, factory and resolve keys work only inside tmux or Rex, and the task keys only on a task in a `tasks.md`. When tmux runs inside Rex, the tmux window wins. A newly started agent gets its first prompt on the command line; a running one gets it typed in.
+
+## Project folder
+
+```
+projects/<project>/
+  _index.md            frontmatter: repo:, branches:
+  specs/
+  changes/<change>/
+    proposal.md  design.md  tasks.md  decisions.md  corrections.md
+```
+
+`,ap` uses the first `projects` folder found walking up from Neovim's directory to `$HOME`, else `$HOME/projects` (created and `git init`-ed when missing). `repo:` is written with `~` and omitted when the `projects` folder is inside that repo.
+
+## Tasks
+
+```
+- [ ] IN_PROGRESS Add retry to webhook sender
+  mode: factory · target: %12 · agent: claude · session: 3f2a9c1e · worktree: ../core-webhook-retry
+  Result: Retries three times with backoff.
+```
+
+- Status word after the checkbox: `START` (flagged to begin), `IN_PROGRESS` (agent working), `PENDING` (waiting on you), `DONE`. No word means not started. A ticked box goes with `DONE`.
+- The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `target` (tmux pane or Rex block), `agent`, `session` (agent session id) and `worktree` (relative to the `tasks.md` folder, or absolute). The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, and the hook records `session`. Unknown keys are kept.
+- The agent writes the `Result:` line.
+
+## Notes
+
+`>> text` is your note and `<< text` the agent asking back, each on its own line. In code the note sits inside a comment:
+
+```ruby
+# >> Why three retries?
+```
+
+A note applies where it sits. The agent resolves it by editing the files (and `decisions.md` or `corrections.md` when it applies), then deletes the note. `,ar` and `,aR` save the buffer before sending.
+
+## Tours
+
+A heading `## Tour: <task title>` under the task, then a list of relative links with a short note each:
+
+```
+## Tour: Add retry to webhook sender
+
+1. [sender.rb:42](../../app/sender.rb#L42) Retry wraps the HTTP call
+2. [sender_spec.rb:10](../../spec/sender_spec.rb#L10-L18) Covers the backoff
+```
+
+`,at` loads the last tour whose title matches the task under the cursor.
+
+## Notifications
+
+- Open `changes/*/tasks.md` files are watched: on change the buffer reloads, a message shows when a task turns `PENDING` or `DONE`, and the statusline counts refresh.
+- In Rex, a `rex events` stream warns when a task's agent block is blocked or errors.
+- Agent hooks call `bin/agent-workflow-hook`, which forwards the event to Neovim through `$AGENT_WORKFLOW_NVIM` (set on agents the plugin starts) or `$NVIM`. Notifications show `<task title>: <message>`; `SessionStart` records the session id on the task whose `target` is the hook's pane or block. With no Neovim to reach, the script exits 0 and does nothing.
+
+### Hook setup
+
+The plugin does not edit agent settings. Add these yourself, with the path to your checkout.
+
+Claude Code, `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "Notification": [
+      { "hooks": [{ "type": "command", "command": "~/.vim/agent-workflow.nvim/bin/agent-workflow-hook claude" }] }
+    ],
+    "SessionStart": [
+      { "hooks": [{ "type": "command", "command": "~/.vim/agent-workflow.nvim/bin/agent-workflow-hook claude" }] }
+    ]
+  }
+}
+```
+
+Codex, `~/.codex/config.toml` (Codex passes the JSON payload as the last argument):
+
+```toml
+notify = ["/Users/<you>/.vim/agent-workflow.nvim/bin/agent-workflow-hook", "codex"]
+```
+
+`notify` takes a single command. If you already have one, call the hook from it with the same last argument.
 
 ## Tests
 
 ```sh
-tests/run.sh
+tests/run.sh                        # every spec
+tests/run.sh tests/tasks_spec.lua   # one spec
 ```
+
+Headless Neovim with sandboxed XDG dirs and `TMUX`, `NVIM` and `REX_*` unset. Adapters run on a fake command runner; the tmux integration spec uses a private server (`tmux -L agent-workflow-test`) and kills it afterwards.

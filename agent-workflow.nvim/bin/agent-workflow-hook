@@ -1,3 +1,29 @@
 #!/bin/sh
-echo "agent-workflow-hook: not implemented" >&2
+# Usage: agent-workflow-hook claude            (Claude Code hook, JSON on stdin)
+#        agent-workflow-hook codex '<json>'    (Codex notify, JSON as the last argument)
+
+addr="${AGENT_WORKFLOW_NVIM:-${NVIM:-}}"
+[ -n "$addr" ] || exit 0
+command -v nvim >/dev/null 2>&1 || exit 0
+
+source="${1:-claude}"
+case "$source" in
+  codex)
+    [ "$#" -ge 2 ] || exit 0
+    eval "payload=\${$#}"
+    ;;
+  *)
+    source=claude
+    payload="$(cat)"
+    ;;
+esac
+
+target="${TMUX_PANE:-${REX_BLOCK:-}}"
+
+quote() {
+  printf '%s' "$1" | tr '\r\n' '  ' | sed "s/'/''/g"
+}
+
+expr="v:lua.require'agent_workflow.notify'.on_hook('$source', '$(quote "$payload")', '$(quote "$target")')"
+nvim --server "$addr" --remote-expr "$expr" >/dev/null 2>&1
 exit 0

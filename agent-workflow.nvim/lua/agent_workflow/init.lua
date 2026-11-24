@@ -8,6 +8,7 @@ local defaults = {
 }
 
 local config = vim.deepcopy(defaults)
+local rex_stream
 
 M.keys = {
   { 'p', 'project' },
@@ -25,8 +26,83 @@ M.keys = {
   { 'P', 'pin' },
 }
 
+local TASKS_PATTERN = '*/changes/*/tasks.md'
+
+function M.subcommands()
+  return vim.tbl_map(function(key) return key[2] end, M.keys)
+end
+
+function M.run(subcommand, ...)
+  local action = require('agent_workflow.actions')[subcommand]
+  if not vim.tbl_contains(M.subcommands(), subcommand) or not action then
+    vim.notify('agent_workflow: unknown subcommand ' .. tostring(subcommand), vim.log.levels.ERROR)
+    return
+  end
+  local ok, err = pcall(action, ...)
+  if not ok then
+    vim.notify(tostring(err), vim.log.levels.ERROR)
+  end
+end
+
+function M.statusline()
+  return require('agent_workflow.status').statusline()
+end
+
+local function map_keys()
+  for _, key in ipairs(M.keys) do
+    local suffix, subcommand = key[1], key[2]
+    vim.keymap.set('n', '<leader>a' .. suffix, function() M.run(subcommand) end, { desc = 'Agent workflow: ' .. subcommand })
+  end
+end
+
+local function watch(path)
+  local ok, err = pcall(require('agent_workflow.notify').watch_tasks, path)
+  if not ok then
+    vim.notify(tostring(err), vim.log.levels.WARN)
+  end
+end
+
+local function watch_open_buffers()
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    local name = vim.api.nvim_buf_get_name(bufnr)
+    if vim.api.nvim_buf_is_loaded(bufnr) and vim.fn.match(name, vim.fn.glob2regpat(TASKS_PATTERN)) >= 0 then
+      watch(name)
+    end
+  end
+end
+
+local function follow_rex()
+  local adapter = require('agent_workflow.terminal').detect()
+  if rex_stream or not adapter or adapter.name ~= 'rex' then
+    return
+  end
+  local notify = require('agent_workflow.notify')
+  rex_stream = notify.follow_rex(adapter, notify.known_targets)
+end
+
+local function start_notify()
+  local group = vim.api.nvim_create_augroup('agent_workflow', { clear = true })
+  vim.api.nvim_create_autocmd('BufReadPost', {
+    group = group,
+    pattern = TASKS_PATTERN,
+    callback = function(args) watch(vim.api.nvim_buf_get_name(args.buf)) end,
+  })
+  vim.api.nvim_create_autocmd('VimLeavePre', {
+    group = group,
+    callback = function() require('agent_workflow.notify').stop_all() end,
+  })
+  watch_open_buffers()
+  follow_rex()
+end
+
 function M.setup(opts)
   config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
+  if config.keymaps then
+    map_keys()
+  end
+  if config.notify then
+    start_notify()
+  end
   return config
 end
 
