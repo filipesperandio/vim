@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "agent-workflow-hook: not implemented" >&2
+exit 0

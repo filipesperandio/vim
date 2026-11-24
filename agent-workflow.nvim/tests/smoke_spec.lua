@@ -1,0 +1,48 @@
+local t = require('harness')
+
+local modules = {
+  'agent_workflow.project',
+  'agent_workflow.tasks',
+  'agent_workflow.notes',
+  'agent_workflow.tour',
+  'agent_workflow.agent',
+  'agent_workflow.prompts',
+  'agent_workflow.notify',
+  'agent_workflow.status',
+  'agent_workflow.actions',
+  'agent_workflow.runner',
+  'agent_workflow.terminal',
+  'agent_workflow.terminal.tmux',
+  'agent_workflow.terminal.rex',
+}
+
+t.describe('agent_workflow', function()
+  t.it('loads every module', function()
+    for _, name in ipairs(modules) do
+      t.truthy(require(name), name)
+    end
+  end)
+
+  t.it('merges setup options over the defaults', function()
+    local config = require('agent_workflow').setup({ agent = 'codex' })
+    t.eq(config.agent, 'codex')
+    t.eq(config.keymaps, true)
+  end)
+
+  t.it('runs commands through the default runner', function()
+    local result = require('agent_workflow.runner').default.run({ 'printf', 'hi' })
+    t.eq(result, { code = 0, stdout = 'hi', stderr = '' })
+  end)
+
+  t.it('records calls on the fake runner', function()
+    local fake = require('fake_runner').new({ { { 'tmux', 'list-panes' }, { stdout = '%1 1 claude\n' } } })
+    t.eq(fake.run({ 'tmux', 'list-panes', '-F', 'x' }).stdout, '%1 1 claude\n')
+    t.eq(fake.calls[1].cmd, { 'tmux', 'list-panes', '-F', 'x' })
+  end)
+
+  t.it('builds adapters on an injected runner', function()
+    local adapter = require('agent_workflow.terminal.tmux').new(require('fake_runner').new())
+    t.eq(adapter.name, 'tmux')
+    t.raises(adapter.list_agents, 'not implemented')
+  end)
+end)
