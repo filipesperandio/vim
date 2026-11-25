@@ -57,16 +57,24 @@ return {
   -- typescript/tsx had nothing before)
   {
     'nvim-treesitter/nvim-treesitter',
-    branch = 'master', -- frozen but stable branch; main is a rewrite with a different API
+    branch = 'main', -- master's queries break on nvim 0.12; main needs the tree-sitter CLI
+    lazy = false, -- main does not support lazy-loading
     build = ':TSUpdate',
     config = function()
-      require('nvim-treesitter.configs').setup({
-        ensure_installed = {
-          'ruby', 'typescript', 'tsx', 'javascript', 'json',
-          'lua', 'vim', 'vimdoc', 'yaml', 'markdown', 'terraform', 'hcl',
+      require('nvim-treesitter').install({
+        'ruby', 'typescript', 'tsx', 'javascript', 'json',
+        'lua', 'vim', 'vimdoc', 'yaml', 'markdown', 'terraform', 'hcl',
+      })
+      vim.api.nvim_create_autocmd('FileType', {
+        pattern = {
+          'ruby', 'typescript', 'typescriptreact', 'javascript', 'javascriptreact', 'json',
+          'lua', 'vim', 'help', 'yaml', 'markdown', 'terraform', 'hcl',
         },
-        highlight = { enable = true },
-        indent = { enable = true },
+        callback = function()
+          if pcall(vim.treesitter.start) then
+            vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
       })
     end,
   },
