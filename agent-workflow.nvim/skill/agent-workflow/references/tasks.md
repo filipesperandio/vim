@@ -6,7 +6,11 @@ Tasks live in `changes/<change>/tasks.md`, one checkbox per task:
 - [ ] IN_PROGRESS Add retry to webhook sender
   mode: factory · session: 3f2a9c1e · worktree: ../core-webhook-retry · target: %12 · agent: claude
   Result: Retries three times with backoff.
+
+- [ ] Log each retry
 ```
+
+- Leave one empty line between tasks. Keep a task's meta and `Result:` lines right under it, with no empty line.
 
 - The status word follows the checkbox. No word means not started.
 
@@ -17,6 +21,6 @@ Tasks live in `changes/<change>/tasks.md`, one checkbox per task:
   | `PENDING` | Waiting on the user | The agent |
   | `DONE` | Finished; tick the box too | The agent or the user |
 
-- The meta line is optional: `key: value` pairs joined by ` · `. The plugin writes `mode` (`pair` or `factory`), `target` and `agent`. The agent adds `worktree` (relative to the `tasks.md` folder, or absolute). The hook records `session`. Keep keys you do not change.
+- The meta line is optional: `key: value` pairs joined by ` · `. The plugin writes `mode` (`pair` or `factory`), `target` and `agent`. The agent adds `worktree` (relative to the `tasks.md` folder, or absolute), `branch`, and `pr` (the pull request URL). The hook records `session`. Keep keys you do not change.
 - `Result:` is one line written by the agent when the task ends: what it did, or what it needs from the user.
 - Keep tasks small: one reviewable change each. Nested tasks are allowed.

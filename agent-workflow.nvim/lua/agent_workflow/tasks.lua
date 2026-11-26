@@ -3,7 +3,7 @@ local M = {}
 M.STATUSES = { 'START', 'IN_PROGRESS', 'PENDING', 'DONE' }
 
 local SEPARATOR = ' · '
-local META_ORDER = { 'mode', 'session', 'worktree', 'target', 'agent' }
+local META_ORDER = { 'mode', 'session', 'worktree', 'branch', 'pr', 'target', 'agent' }
 local META_RANK = {}
 for rank, key in ipairs(META_ORDER) do
   META_RANK[key] = rank

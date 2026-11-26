@@ -302,3 +302,35 @@ t.describe('tasks files and buffers', function()
     t.truthy(vim.bo[bufnr].modified)
   end)
 end)
+
+t.describe('tasks with empty lines between them', function()
+  local SPACED = {
+    '- [ ] DONE First',
+    '  mode: factory · pr: https://example.test/pr/1 · agent: claude',
+    '  Result: Done.',
+    '',
+    '- [ ] Second',
+  }
+
+  t.it('keeps each task with its meta and result', function()
+    local parsed = tasks.parse(SPACED)
+    t.eq(#parsed, 2)
+    t.eq(parsed[1].meta.pr, 'https://example.test/pr/1')
+    t.eq(parsed[1].result, 'Done.')
+    t.eq(parsed[1].last_line, 3)
+  end)
+
+  t.it('keeps the empty line when a task is updated', function()
+    local parsed = tasks.parse(SPACED)
+    local lines = tasks.update(SPACED, parsed[1], { meta = { branch = 'fw/first' } })
+    t.eq(lines[2], '  mode: factory · pr: https://example.test/pr/1 · agent: claude · branch: fw/first')
+    t.eq(lines[4], '')
+    t.eq(lines[5], '- [ ] Second')
+  end)
+
+  t.it('orders a new pr key after worktree and before target', function()
+    local task = tasks.parse({ '- [ ] Third', '  mode: factory · worktree: ../w · target: %1' })[1]
+    local lines = tasks.update({ '- [ ] Third', '  mode: factory · worktree: ../w · target: %1' }, task, { meta = { pr = 'u' } })
+    t.eq(lines[2], '  mode: factory · worktree: ../w · target: %1 · pr: u')
+  end)
+end)
