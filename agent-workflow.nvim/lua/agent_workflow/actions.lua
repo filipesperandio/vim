@@ -53,6 +53,7 @@ function M.context()
     adapter = terminal.detect(nil, runner()),
   }
   ctx.project = project.find(ctx.path or vim.fn.getcwd())
+  ctx.change_dir = ctx.path and ctx.path:match('^(.*/changes/[^/]+)/[^/]+$')
   if ctx.path and vim.fs.basename(ctx.path) == 'tasks.md' then
     ctx.tasks_path = ctx.path
     ctx.task = tasks.at(tasks.parse(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)), ctx.lnum)
@@ -87,11 +88,11 @@ local function save(ctx)
   end
 end
 
-local function send_to_pair(ctx, text)
+local function send_to_pair(ctx, build)
   require_adapter(ctx)
-  local target, spawned = agent.for_pair(ctx, { prompt = text })
+  local target, spawned = agent.for_pair(ctx, { prompt = build('claude') })
   if not spawned then
-    agent.send(ctx.adapter, target, text)
+    agent.send(ctx.adapter, target, build(target.kind))
   end
   return target
 end
@@ -153,52 +154,115 @@ function M.project()
   end))
 end
 
-function M.pair()
-  local ctx = M.context()
-  local task = require_task(ctx)
+local function paragraph(bufnr, lnum)
+  local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+  local function blank(i) return vim.trim(lines[i] or '') == '' end
+  if blank(lnum) then
+    return lnum, lnum
+  end
+  local from, to = lnum, lnum
+  while from > 1 and not blank(from - 1) do from = from - 1 end
+  while to < #lines and not blank(to + 1) do to = to + 1 end
+  return from, to
+end
+
+local function pair_on_task(ctx, task)
   save(ctx)
-  local text = prompts.pair({ tasks_path = ctx.tasks_path, task = task })
-  local target = send_to_pair(ctx, text)
+  local target = send_to_pair(ctx, function(kind)
+    return prompts.pair({ tasks_path = ctx.tasks_path, task = task, kind = kind })
+  end)
   if task.meta.mode ~= 'factory' then
     tasks.update_file(ctx.tasks_path, task, { meta = { mode = 'pair', target = target.id, agent = target.kind } })
   end
 end
 
-local function start_factory(ctx, task, choice)
-  local text = prompts.factory({ tasks_path = ctx.tasks_path, task = task, kind = choice.kind, ultra_code = choice.ultra_code })
-  local spawned = agent.for_factory(ctx, { kind = choice.kind, cwd = home_dir(ctx), prompt = text })
-  tasks.update_file(ctx.tasks_path, task, {
-    status = 'START',
-    meta = { mode = 'factory', target = spawned.id, agent = spawned.kind, session = false },
-  })
-  notify.watch_tasks(ctx.tasks_path)
+local function ask_about(ctx, from, to)
+  require_adapter(ctx)
+  if not ctx.path then
+    fail('save the buffer to a file first')
+  end
+  vim.ui.input({ prompt = 'Ask the agent (empty: act on the text): ' }, guard(function(request)
+    if request == nil then
+      return
+    end
+    save(ctx)
+    send_to_pair(ctx, function(kind)
+      return prompts.ask({ path = ctx.path, from = from, to = to, request = request, kind = kind })
+    end)
+  end))
+end
+
+function M.pair(range)
+  local ctx = M.context()
+  if range and range.from then
+    return ask_about(ctx, math.min(range.from, range.to), math.max(range.from, range.to))
+  end
+  if ctx.task then
+    return pair_on_task(ctx, ctx.task)
+  end
+  ask_about(ctx, paragraph(ctx.bufnr, ctx.lnum))
+end
+
+local function mark_change_started(tasks_path, spawned)
+  if not vim.uv.fs_stat(tasks_path) then
+    return
+  end
+  local count = #tasks.read_disk(tasks_path)
+  for index = 1, count do
+    local task = tasks.read_disk(tasks_path)[index]
+    if task and task.status ~= 'DONE' then
+      tasks.update_file(tasks_path, task, {
+        status = 'START',
+        meta = { mode = 'factory', target = spawned.id, agent = spawned.kind, session = false },
+      })
+    end
+  end
+  notify.watch_tasks(tasks_path)
+end
+
+local function start_factory(ctx, choice)
+  local function spawn(prompt)
+    return agent.for_factory(ctx, { kind = choice.kind, cwd = home_dir(ctx), prompt = prompt })
+  end
+  if ctx.change_dir then
+    save(ctx)
+    local spawned = spawn(prompts.factory_change({ change_dir = ctx.change_dir, kind = choice.kind, ultra_code = choice.ultra_code }))
+    mark_change_started(vim.fs.joinpath(ctx.change_dir, 'tasks.md'), spawned)
+    return
+  end
+  vim.ui.input({ prompt = 'Factory request: ' }, guard(function(request)
+    if request == nil or vim.trim(request) == '' then
+      return
+    end
+    save(ctx)
+    spawn(prompts.factory_request({
+      request = request, path = ctx.path or vim.fn.getcwd(), lnum = ctx.lnum, kind = choice.kind, ultra_code = choice.ultra_code,
+    }))
+  end))
 end
 
 local function factory_context()
   local ctx = M.context()
-  local task = require_task(ctx)
   require_adapter(ctx)
-  save(ctx)
-  return ctx, task
+  return ctx
 end
 
 function M.factory()
-  local ctx, task = factory_context()
-  start_factory(ctx, task, { kind = config().agent, ultra_code = config().ultra_code })
+  start_factory(factory_context(), { kind = config().agent, ultra_code = config().ultra_code })
 end
 
 function M.factory_ask()
-  local ctx, task = factory_context()
+  local ctx = factory_context()
   vim.ui.select({ 'claude', 'codex' }, { prompt = 'Agent' }, guard(function(kind)
     if not kind then
       return
     end
     if kind == 'codex' then
-      return start_factory(ctx, task, { kind = kind, ultra_code = false })
+      return start_factory(ctx, { kind = kind, ultra_code = false })
     end
     vim.ui.select({ 'no', 'yes' }, { prompt = 'Use ultracode?' }, guard(function(answer)
       if answer then
-        start_factory(ctx, task, { kind = kind, ultra_code = answer == 'yes' })
+        start_factory(ctx, { kind = kind, ultra_code = answer == 'yes' })
       end
     end))
   end))
@@ -213,7 +277,7 @@ function M.resolve()
   local note = notes.at(ctx.bufnr, ctx.lnum) or fail('no note under the cursor')
   require_adapter(ctx)
   save(ctx)
-  send_to_pair(ctx, prompts.resolve_note(note))
+  send_to_pair(ctx, function(kind) return prompts.resolve_note(note, kind) end)
 end
 
 function M.resolve_file()
@@ -221,7 +285,7 @@ function M.resolve_file()
   local path = ctx.path or fail('the buffer has no file')
   require_adapter(ctx)
   save(ctx)
-  send_to_pair(ctx, prompts.resolve_file(path))
+  send_to_pair(ctx, function(kind) return prompts.resolve_file(path, kind) end)
 end
 
 function M.notes()

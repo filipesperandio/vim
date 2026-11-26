@@ -39,8 +39,8 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | Key | Command | Does |
 | --- | --- | --- |
 | `,ap` | `project` | Start or reopen a project: asks for the name, then `:tcd` into it. A new project gets `_index.md` (after confirming `repo:`) and `changes/<name>/proposal.md`, and opens the proposal. An existing folder keeps its files, gets `_index.md` only when missing, and opens `_index.md`. |
-| `,aa` | `pair` | Pair on the task under the cursor: reuses the pinned or last agent in the tab (Claude, then Codex, skipping factory sessions), or starts Claude in the project's `repo:` and pins it. |
-| `,af` | `factory` | Factory mode with the defaults: a new agent in a new split, the task marked `START` with `mode: factory`. |
+| `,aa` | `pair` | On a task: pair on it step by step. Anywhere else: asks for an optional instruction and sends the paragraph under the cursor (or, in visual mode, the selection) as a `file:Lx-Ly` reference; empty means "act on what it says". Reuses the pinned or last agent in the tab (Claude, then Codex, skipping factory sessions), or starts Claude in the project's `repo:` and pins it. |
+| `,af` | `factory` | A fresh agent in a new split works on its own. From a change file (`proposal.md`, `design.md`, `tasks.md`, …): it works through the whole change, and every open task is marked `START` with `mode: factory`. From any other file: asks for a request. |
 | `,aF` | `factory_ask` | Factory mode, asking for the agent and, for Claude, whether to use ultracode. |
 | `,an` | `note` | Open a `>> ` line above the cursor in insert mode (inside a comment in code). |
 | `,ar` | `resolve` | Send the note under the cursor to the pair agent. |
@@ -53,7 +53,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,al` | `lint` | Lint the current project markdown file with Vale now (it also runs on open and save). |
 | `,aP` | `pin [target]` | Pin the agent for this tab: the given pane or block id, or pick one from a list. |
 
-The pair, factory and resolve keys work only inside tmux or Rex, and the task keys only on a task in a `tasks.md`. When tmux runs inside Rex, the tmux window wins. A newly started agent gets its first prompt on the command line; a running one gets it typed in.
+Every prompt starts with `/agent-workflow` (Claude) or `$agent-workflow` (Codex) so the agent loads the skill first. The pair, factory and resolve keys work only inside tmux or Rex. When tmux runs inside Rex, the tmux window wins. A newly started agent gets its first prompt on the command line; a running one gets it typed in.
 
 ## Project folder
 

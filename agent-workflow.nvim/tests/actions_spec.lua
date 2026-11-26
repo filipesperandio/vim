@@ -104,21 +104,98 @@ t.describe('actions', function()
     t.eq(agent.pinned(0), '%new')
   end)
 
-  t.it('sends a factory task to a new agent and marks it START', function()
+  t.it('loads the skill first in every prompt', function()
+    local _, path = project_with_tasks(TASKS)
+    edit(path, 4)
+    actions.pair()
+    t.truthy(vim.startswith(adapter.sent[1].text, '/agent-workflow '), adapter.sent[1].text)
+  end)
+
+  t.it('asks about the paragraph under the cursor outside a task', function()
+    local dir = project_with_tasks(TASKS)
+    local index = dir .. '/_index.md'
+    write(index, { '# demo', '', 'First line of an idea', 'second line of it.', '', 'Another paragraph.' })
+    local real_input = vim.ui.input
+    vim.ui.input = function(_, on_confirm) on_confirm('tighten this') end
+    edit(index, 4)
+    actions.pair()
+    vim.ui.input = real_input
+    t.eq(#adapter.splits, 0)
+    local text = adapter.sent[1].text
+    t.truthy(text:find(index .. ':L3-L4', 1, true), text)
+    t.truthy(text:find('tighten this', 1, true), text)
+  end)
+
+  t.it('acts on the paragraph itself when the request is empty', function()
+    local dir = project_with_tasks(TASKS)
+    local index = dir .. '/_index.md'
+    write(index, { 'Should this be two changes?' })
+    local real_input = vim.ui.input
+    vim.ui.input = function(_, on_confirm) on_confirm('') end
+    edit(index, 1)
+    actions.pair()
+    vim.ui.input = real_input
+    t.truthy(adapter.sent[1].text:find(index .. ':L1-L1', 1, true), adapter.sent[1].text)
+    t.truthy(adapter.sent[1].text:find('Act on what it says', 1, true), adapter.sent[1].text)
+  end)
+
+  t.it('sends the visual selection instead of the paragraph', function()
+    local dir = project_with_tasks(TASKS)
+    local index = dir .. '/_index.md'
+    write(index, { 'a', 'b', 'c', 'd' })
+    local real_input = vim.ui.input
+    vim.ui.input = function(_, on_confirm) on_confirm('why?') end
+    edit(index, 1)
+    actions.pair({ from = 2, to = 3 })
+    vim.ui.input = real_input
+    t.truthy(adapter.sent[1].text:find(index .. ':L2-L3', 1, true), adapter.sent[1].text)
+  end)
+
+  t.it('runs the whole change in a fresh agent from tasks.md and marks open tasks START', function()
     local dir, path = project_with_tasks(TASKS)
     workflow.setup({ keymaps = false, notify = false, agent = 'codex' })
-    edit(path, 4)
+    edit(path, 1)
     actions.factory()
     t.eq(adapter.splits[1].cwd, dir .. '/repo')
     t.eq(adapter.splits[1].cmd[1], 'codex')
-    t.truthy(adapter.splits[1].cmd[2]:find('on your own', 1, true))
-    local task = task_on(path, 4)
-    t.eq(task.status, 'START')
-    t.eq(task.meta, { mode = 'factory', target = '%new', agent = 'codex' })
-    t.eq(vim.fn.readfile(path)[5], '  mode: factory · target: %new · agent: codex')
+    local text = adapter.splits[1].cmd[2]
+    t.truthy(vim.startswith(text, '$agent-workflow '), text)
+    t.truthy(text:find(dir .. '/changes/demo', 1, true), text)
+    t.truthy(text:find('every task', 1, true), text)
+    for _, line in ipairs({ 3, 4 }) do
+      local task = task_on(path, line)
+      t.eq(task.status, 'START')
+      t.eq(task.meta.mode, 'factory')
+      t.eq(task.meta.target, '%new')
+    end
   end)
 
-  t.it('keeps factory meta when pairing on a factory task', function()
+  t.it('runs the change from its proposal when there are no tasks yet', function()
+    local dir = project_with_tasks(TASKS)
+    vim.fn.delete(dir .. '/changes/demo/tasks.md')
+    write(dir .. '/changes/demo/proposal.md', { '# Proposal: demo' })
+    edit(dir .. '/changes/demo/proposal.md', 1)
+    actions.factory()
+    t.truthy(adapter.splits[1].cmd[2]:find(dir .. '/changes/demo', 1, true))
+    t.falsy(vim.uv.fs_stat(dir .. '/changes/demo/tasks.md'), 'no tasks file written by the plugin')
+  end)
+
+  t.it('asks for a request when started outside a change', function()
+    local dir = project_with_tasks(TASKS)
+    local real_input = vim.ui.input
+    local answers = { 'turn this folder into a project', nil }
+    vim.ui.input = function(_, on_confirm) on_confirm(table.remove(answers, 1)) end
+    edit(dir .. '/_index.md', 1)
+    actions.factory()
+    t.eq(#adapter.splits, 1)
+    t.truthy(adapter.splits[1].cmd[2]:find('turn this folder into a project', 1, true))
+    edit(dir .. '/_index.md', 1)
+    actions.factory()
+    vim.ui.input = real_input
+    t.eq(#adapter.splits, 1, 'cancelled request starts nothing')
+  end)
+
+  t.it('keeps factory agents away from pair mode', function()
     local _, path = project_with_tasks(TASKS)
     edit(path, 4)
     actions.factory()
@@ -126,11 +203,7 @@ t.describe('actions', function()
     edit(path, 4)
     actions.pair()
     t.eq(adapter.sent[1].target, '%1')
-    t.eq(task_on(path, 4).meta, { mode = 'factory', target = '%new', agent = 'claude' })
-    agent.forget_factories()
-    edit(path, 3)
-    actions.pair()
-    t.eq(adapter.sent[2].target, '%1')
+    t.eq(task_on(path, 4).meta.mode, 'factory')
   end)
 
   t.it('saves unsaved edits before pairing on a new task', function()
@@ -310,5 +383,6 @@ t.describe('actions', function()
     t.truthy(vim.fn.maparg('<leader>aF', 'n') ~= '', 'factory_ask mapped')
     t.eq(vim.fn.maparg('<leader>ap', 'n', false, true).desc, 'Agent workflow: project')
     t.eq(vim.fn.maparg('<leader>al', 'n', false, true).desc, 'Agent workflow: lint')
+    t.eq(vim.fn.maparg('<leader>aa', 'x', false, true).desc, 'Agent workflow: ask about the selection')
   end)
 end)

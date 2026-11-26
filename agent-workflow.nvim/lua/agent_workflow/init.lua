@@ -57,6 +57,11 @@ local function map_keys()
     local suffix, subcommand = key[1], key[2]
     vim.keymap.set('n', '<leader>a' .. suffix, function() M.run(subcommand) end, { desc = 'Agent workflow: ' .. subcommand })
   end
+  vim.keymap.set('x', '<leader>aa', function()
+    local range = { from = vim.fn.line('v'), to = vim.fn.line('.') }
+    vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'nx', false)
+    M.run('pair', range)
+  end, { desc = 'Agent workflow: ask about the selection' })
 end
 
 local function watch(path)

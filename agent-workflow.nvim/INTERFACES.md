@@ -326,11 +326,13 @@ send(adapter, agent, text) -> nil                     -- (effect) adapter.send(a
 Pure string builders. Messages are short and point at files.
 
 ```lua
-pair({ tasks_path, task }) -> string
-factory({ tasks_path, task, kind, ultra_code }) -> string   -- includes "Use ultracode." when ultra_code and kind ~= 'codex';
-  -- asks the agent to add session and worktree to the meta line, keeping the keys already there (target, agent)
-resolve_note(note) -> string                                -- names note.path:note.lnum
-resolve_file(path) -> string
+skill_prefix(kind) -> string                                 -- '/agent-workflow ' (claude) or '$agent-workflow ' (codex); starts every prompt
+pair({ tasks_path, task, kind }) -> string
+ask({ path, from, to, request, kind }) -> string             -- path:Lfrom-Lto plus the request; empty request: act on the text
+factory_change({ change_dir, kind, ultra_code }) -> string   -- work through the whole change; "Use ultracode." when ultra_code and kind ~= 'codex'
+factory_request({ request, path, lnum, kind, ultra_code }) -> string
+resolve_note(note, kind) -> string                           -- names note.path:note.lnum
+resolve_file(path, kind) -> string
 ```
 
 Wording follows design.md "Prompts". Paths in prompts are absolute.
@@ -377,8 +379,8 @@ One function per subcommand, each **(effect)**, built from the modules above. `c
 | Function | Does |
 | --- | --- |
 | `project()` | find_root, create_root when missing, `vim.ui.input` for the name, confirm `repo:` (skipped when the project has an `_index.md` or the root is inside that repo), scaffold, `:tcd`, `:edit` the scaffold's `entry` |
-| `pair()` | task under cursor → `for_pair` with `prompts.pair` (sent with `agent.send` unless just spawned) → `update_file(meta mode=pair, target, agent)` |
-| `factory()` | config defaults → `for_factory` with `prompts.factory` as the first prompt → status `START`, meta `mode=factory`, `target`, `agent` (old `session` dropped) → `notify.watch_tasks` |
+| `pair(range?)` | task under cursor → `for_pair` with `prompts.pair` (sent with `agent.send` unless just spawned) → `update_file(meta mode=pair, target, agent)`; otherwise `vim.ui.input` for a request → `prompts.ask` on `range` (visual) or the paragraph under the cursor |
+| `factory()` | config defaults → in a change folder: `for_factory` with `prompts.factory_change`, then every open task gets status `START`, meta `mode=factory`, `target`, `agent` (old `session` dropped) → `notify.watch_tasks`; elsewhere: `vim.ui.input` for a request → `prompts.factory_request` |
 | `factory_ask()` | as `factory`, asking agent (`vim.ui.select` claude/codex) and ultra_code (yes/no) |
 | `note()` | `notes.open` |
 | `resolve()` | note under cursor → send `prompts.resolve_note` to the pair agent |
