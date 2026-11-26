@@ -410,3 +410,15 @@ Runs `nvim --server "$addr" --remote-expr "v:lua.require'agent_workflow.notify'.
 - `tests/run.sh [spec...]` runs every `tests/*_spec.lua` (or the given ones) in its own headless Neovim and exits non-zero on any failure. It sandboxes XDG dirs and unsets `TMUX`, `TMUX_PANE`, `NVIM` and `REX_*`, so nothing reaches real terminals.
 - Spec files: `local t = require('harness')`, then `t.describe(name, fn)`, `t.it(name, fn)`, `t.before_each(fn)`, `t.eq(actual, expected, msg?)` (deep), `t.truthy(v, msg?)`, `t.falsy(v, msg?)`, `t.raises(fn, pattern?) -> err`, `t.tmpdir() -> path`.
 - One spec file per module: `tests/<module>_spec.lua` (`tests/tmux_spec.lua`, `tests/rex_spec.lua` for adapters).
+
+## skill.lua
+
+Paths into `skill/agent-workflow/`, the agent skill shipped with the plugin.
+
+| Function | Returns |
+| --- | --- |
+| `path(relative)` | Absolute path of a file in the skill folder. |
+| `reference(name)` | Path of `references/<name>.md` (`tasks`, `notes`, `tour`, `pair`, `factory`). |
+| `template(name, vars)` | Lines of `templates/<name>.md` with `{{key}}` replaced from `vars`; errors on an unknown template. |
+
+`prompts.lua` points the agent at these references instead of repeating the rules; `project.scaffold` writes `proposal.md` from `template('proposal', { name = name })`.

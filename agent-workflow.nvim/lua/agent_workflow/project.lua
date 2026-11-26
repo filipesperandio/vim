@@ -172,18 +172,6 @@ function M.render_index(index, name)
   return lines
 end
 
-local function proposal(name)
-  return {
-    '# Proposal: ' .. name,
-    '',
-    '## Why',
-    '',
-    '## What changes',
-    '',
-    '## Out of scope',
-  }
-end
-
 function M.scaffold(root, name, opts)
   opts = opts or {}
   local dir = vim.fs.joinpath(vim.fs.normalize(root), name)
@@ -194,7 +182,7 @@ function M.scaffold(root, name, opts)
   vim.fn.mkdir(change, 'p')
   local index = { repo = opts.repo, branches = opts.branch and { opts.branch } or {} }
   vim.fn.writefile(M.render_index(index, name), vim.fs.joinpath(dir, INDEX))
-  vim.fn.writefile(proposal(name), vim.fs.joinpath(change, 'proposal.md'))
+  vim.fn.writefile(require('agent_workflow.skill').template('proposal', { name = name }), vim.fs.joinpath(change, 'proposal.md'))
   return project_at(dir)
 end
 

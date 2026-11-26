@@ -132,6 +132,16 @@ notify = ["/Users/<you>/.vim/agent-workflow.nvim/bin/agent-workflow-hook", "code
 
 `notify` takes a single command. If you already have one, call the hook from it with the same last argument.
 
+## Agent skill
+
+`skill/agent-workflow/` is a skill that teaches agents the workflow: the project layout, task lines, notes, tours, pair and factory mode, and how to turn a loose folder (a todo file, a tech brief) into a project. Its `references/` are the single source for the rules; the prompts the plugin sends point at them instead of repeating them, and `,ap` builds `proposal.md` from `templates/proposal.md`.
+
+Link it where your agents look for skills:
+
+```sh
+ln -s ~/.vim/agent-workflow.nvim/skill/agent-workflow ~/.agents/skills/agent-workflow
+```
+
 ## Tests
 
 ```sh
