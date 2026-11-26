@@ -83,8 +83,8 @@ local function set_quickfix(title, items, empty)
 end
 
 local function save(ctx)
-  if vim.bo[ctx.bufnr].modified then
-    vim.api.nvim_buf_call(ctx.bufnr, function() vim.cmd('silent write') end)
+  if not require('agent_workflow.merge').save(ctx.bufnr) then
+    fail("the buffer conflicts with the agent's change; resolve the markers first")
   end
 end
 

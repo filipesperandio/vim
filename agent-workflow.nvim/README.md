@@ -141,15 +141,15 @@ notify = ["/Users/<you>/.vim/agent-workflow.nvim/bin/agent-workflow-hook", "code
 
 ## Agent edits while you type
 
-Files inside a project (a folder with `_index.md`) merge outside changes instead of prompting. When the agent writes a file you have open:
+Every file you have open merges outside changes instead of prompting. A file watcher picks up the agent's writes as they land, without waiting for focus or `:checktime`. When the agent writes a file you have open:
 
 - No unsaved edits: the buffer reloads.
 - Unsaved edits: your edits are merged onto the agent's version with `git merge-file`, against the text you last loaded or saved. The buffer stays unsaved, so nothing reaches disk until `:w`.
 - Both changed the same lines: the buffer gets `<<<<<<< mine` / `>>>>>>> agent` markers and an error diagnostic on each (`]d` jumps); keep one side and delete the markers.
 
-Project files also save when you leave insert mode, unless they hold conflict markers, so the agent sees finished edits.
+Project files (inside a folder with `_index.md`) also save when you leave insert mode, unless they hold conflict markers, so the agent sees finished edits. Every save the plugin makes, including the one before `,ar` or `,aa`, first merges what the agent wrote since your last load or save, so it never writes over the agent's work; on a conflict it leaves the markers and does not save.
 
-Files outside projects keep Neovim's usual prompt and are never saved for you. Without `git`, project files keep the prompt too.
+Files outside projects are never saved for you on leaving insert mode. Without `git`, files keep Neovim's usual prompt.
 
 ## Vale (optional)
 

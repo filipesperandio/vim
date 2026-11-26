@@ -96,19 +96,62 @@ local function has_conflicts(bufnr)
   return false
 end
 
+local function in_project(path)
+  return require('agent_workflow.project').find(path) ~= nil
+end
+
+-- Brings in what the agent wrote since the last load or save, then writes. Never writes over
+-- an agent edit: returns false and leaves the buffer unsaved when the two conflict.
 function M.save(bufnr)
-  if vim.bo[bufnr].modified and vim.bo[bufnr].buftype == '' and not has_conflicts(bufnr) then
-    vim.api.nvim_buf_call(bufnr, function() vim.cmd('silent! update') end)
+  if not vim.bo[bufnr].modified or vim.bo[bufnr].buftype ~= '' then
+    return true
+  end
+  if has_conflicts(bufnr) then
+    return false
+  end
+  local path = vim.api.nvim_buf_get_name(bufnr)
+  local theirs = read(path)
+  local base = bases[bufnr]
+  if base and not vim.deep_equal(theirs, base) and vim.fn.executable('git') == 1 then
+    local merged, conflicts = M.three_way(base, vim.api.nvim_buf_get_lines(bufnr, 0, -1, false), theirs)
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, merged)
+    report(bufnr, mark_conflicts(bufnr))
+    if conflicts > 0 then
+      return false
+    end
+  end
+  vim.api.nvim_buf_call(bufnr, function() vim.cmd('silent! write!') end)
+  return not vim.bo[bufnr].modified
+end
+
+local function on_disk_change(bufnr)
+  if not vim.api.nvim_buf_is_valid(bufnr) then
+    return
+  end
+  if vim.api.nvim_get_mode().mode:match('^[iR]') then
+    vim.api.nvim_create_autocmd('InsertLeave', {
+      buffer = bufnr,
+      once = true,
+      callback = function() vim.cmd.checktime(bufnr) end,
+    })
+    return
+  end
+  if vim.fn.getcmdwintype() == '' then
+    vim.cmd.checktime(bufnr)
   end
 end
 
 function M.track(bufnr)
   bufnr = bufnr == 0 and vim.api.nvim_get_current_buf() or bufnr
   local path = vim.api.nvim_buf_get_name(bufnr)
-  if path == '' or bases[bufnr] or not require('agent_workflow.project').find(path) then
-    return bases[bufnr] ~= nil
+  if bases[bufnr] then
+    return true
+  end
+  if path == '' or vim.bo[bufnr].buftype ~= '' or vim.fn.filereadable(path) ~= 1 then
+    return false
   end
   bases[bufnr] = read(path)
+  local watcher = require('agent_workflow.notify').watch(path, function() on_disk_change(bufnr) end)
   local group = vim.api.nvim_create_augroup('agent_workflow_merge_' .. bufnr, { clear = true })
   vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
     group = group,
@@ -123,15 +166,18 @@ function M.track(bufnr)
     buffer = bufnr,
     callback = function() on_file_changed(bufnr) end,
   })
-  vim.api.nvim_create_autocmd('InsertLeave', {
-    group = group,
-    buffer = bufnr,
-    callback = function() M.save(bufnr) end,
-  })
+  if in_project(path) then
+    vim.api.nvim_create_autocmd('InsertLeave', {
+      group = group,
+      buffer = bufnr,
+      callback = function() M.save(bufnr) end,
+    })
+  end
   vim.api.nvim_create_autocmd('BufWipeout', {
     group = group,
     buffer = bufnr,
     callback = function()
+      watcher.stop()
       bases[bufnr] = nil
       pcall(vim.api.nvim_del_augroup_by_id, group)
     end,
