@@ -124,30 +124,6 @@ function M.new(runner, opts)
     return agents
   end
 
-  function adapter.split(cwd, cmd, split_opts)
-    local args = { 'split', '-c', cwd, '--json' }
-    if own_block then
-      vim.list_extend(args, { '-b', own_block })
-    end
-    table.insert(args, '--')
-    local env_vars = (split_opts or {}).env or {}
-    if next(env_vars) then
-      table.insert(args, 'env')
-      local keys = vim.tbl_keys(env_vars)
-      table.sort(keys)
-      for _, key in ipairs(keys) do
-        table.insert(args, key .. '=' .. env_vars[key])
-      end
-    end
-    local created = json(vim.list_extend(args, cmd))
-    local id = (created.block_ids or {})[1]
-    if not id then
-      error('rex: split returned no block id', 0)
-    end
-    local kind_of = require('agent_workflow.agent').kind_of
-    return { terminal = 'rex', id = id, kind = kind_of(cmd[1]), command = cmd[1] }
-  end
-
   local function paste(target, text)
     local request = { block_id = target, event = { type = 'paste', payload = { text = text } } }
     if session then
@@ -165,6 +141,22 @@ function M.new(runner, opts)
     if (send_opts or {}).submit ~= false then
       rex({ 'send-key', '-b', target, 'enter' })
     end
+  end
+
+  -- Opens a regular shell and types the command into it, so job control and history work as usual.
+  function adapter.split(cwd, cmd, split_opts)
+    local args = { 'split', '-c', cwd, '--json' }
+    if own_block then
+      vim.list_extend(args, { '-b', own_block })
+    end
+    local created = json(args)
+    local id = (created.block_ids or {})[1]
+    if not id then
+      error('rex: split returned no block id', 0)
+    end
+    adapter.send(id, M.command_line(cmd, (split_opts or {}).env))
+    local kind_of = require('agent_workflow.agent').kind_of
+    return { terminal = 'rex', id = id, kind = kind_of(cmd[1]), command = cmd[1] }
   end
 
   function adapter.focus(target)
@@ -186,6 +178,23 @@ function M.new(runner, opts)
   end
 
   return adapter
+end
+
+local function shell_quote(text)
+  return "'" .. text:gsub("'", [['\'']]) .. "'"
+end
+
+function M.command_line(cmd, env_vars)
+  local words = {}
+  local keys = vim.tbl_keys(env_vars or {})
+  table.sort(keys)
+  for _, key in ipairs(keys) do
+    table.insert(words, key .. '=' .. shell_quote(env_vars[key]))
+  end
+  for _, word in ipairs(cmd) do
+    table.insert(words, shell_quote(word))
+  end
+  return table.concat(words, ' ')
 end
 
 return M

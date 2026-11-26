@@ -51,20 +51,22 @@ t.describe('rex adapter', function()
     t.eq(rex.new(fake, { env = { REX_SESSION = 'session:s' } }).list_agents(), {})
   end)
 
-  t.it('splits beside REX_BLOCK, passing env through env(1)', function()
+  t.it('opens a shell beside REX_BLOCK and types the agent command into it', function()
     local fake = fake_runner.new({ { { 'rex', 'split' }, { stdout = '{"block_ids":["block:new"]}' } } })
-    local agent = rex.new(fake, { env = env }).split('/repo', { 'codex' }, { env = { AGENT_WORKFLOW_NVIM = '/sock' } })
+    local agent = rex.new(fake, { env = env }).split('/repo', { 'codex', "it's done" }, { env = { AGENT_WORKFLOW_NVIM = '/sock' } })
     t.eq(agent, { terminal = 'rex', id = 'block:new', kind = 'codex', command = 'codex' })
-    t.eq(fake.calls[1].cmd, {
-      'rex', 'split', '-s', 'session:s', '-c', '/repo', '--json', '-b', 'block:nvim',
-      '--', 'env', 'AGENT_WORKFLOW_NVIM=/sock', 'codex',
+    t.eq(cmds(fake), {
+      { 'rex', 'split', '-s', 'session:s', '-c', '/repo', '--json', '-b', 'block:nvim' },
+      { 'rex', 'send', '-s', 'session:s', '-b', 'block:new', '--', "AGENT_WORKFLOW_NVIM='/sock' 'codex' 'it'\\''s done'" },
+      { 'rex', 'send-key', '-s', 'session:s', '-b', 'block:new', 'enter' },
     })
   end)
 
-  t.it('splits without env prefix when no env is given', function()
+  t.it('types the bare command when no env is given', function()
     local fake = fake_runner.new({ { { 'rex', 'split' }, { stdout = '{"block_ids":["block:new"]}' } } })
     rex.new(fake, { env = {} }).split('/repo', { 'claude' })
-    t.eq(fake.calls[1].cmd, { 'rex', 'split', '-c', '/repo', '--json', '--', 'claude' })
+    t.eq(fake.calls[1].cmd, { 'rex', 'split', '-c', '/repo', '--json' })
+    t.eq(fake.calls[2].cmd, { 'rex', 'send', '-b', 'block:new', '--', "'claude'" })
   end)
 
   t.it('raises when split returns no block id', function()
