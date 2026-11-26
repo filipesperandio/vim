@@ -106,4 +106,7 @@ return {
       sources = { default = { 'lsp', 'path', 'buffer' } },
     },
   },
+
+  -- Agent workflow: tasks, notes and agents driven from project files (,a keys)
+  { dir = '~/.vim/agent-workflow.nvim', config = function() require('agent_workflow').setup({ statusline = true }) end },
 }

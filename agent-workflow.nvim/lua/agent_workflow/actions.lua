@@ -1,0 +1,320 @@
+local agent = require('agent_workflow.agent')
+local notes = require('agent_workflow.notes')
+local notify = require('agent_workflow.notify')
+local project = require('agent_workflow.project')
+local prompts = require('agent_workflow.prompts')
+local status = require('agent_workflow.status')
+local tasks = require('agent_workflow.tasks')
+local terminal = require('agent_workflow.terminal')
+local tour = require('agent_workflow.tour')
+
+local M = {}
+
+local function runner()
+  return require('agent_workflow.runner').default
+end
+
+local function config()
+  return require('agent_workflow').config()
+end
+
+local function fail(message)
+  error('agent_workflow: ' .. message, 0)
+end
+
+local function guard(fn)
+  return function(...)
+    local ok, err = pcall(fn, ...)
+    if not ok then
+      vim.notify(tostring(err), vim.log.levels.ERROR)
+    end
+  end
+end
+
+local function real(path)
+  return vim.uv.fs_realpath(path) or vim.fs.normalize(path)
+end
+
+local function inside(path, dir)
+  path, dir = real(path), real(dir)
+  return path == dir or vim.startswith(path, dir .. '/')
+end
+
+function M.context()
+  local bufnr = vim.api.nvim_get_current_buf()
+  local winid = vim.api.nvim_get_current_win()
+  local name = vim.api.nvim_buf_get_name(bufnr)
+  local ctx = {
+    bufnr = bufnr,
+    winid = winid,
+    tabpage = vim.api.nvim_get_current_tabpage(),
+    path = name ~= '' and vim.fs.normalize(name) or nil,
+    lnum = vim.api.nvim_win_get_cursor(winid)[1],
+    adapter = terminal.detect(nil, runner()),
+  }
+  ctx.project = project.find(ctx.path or vim.fn.getcwd())
+  if ctx.path and vim.fs.basename(ctx.path) == 'tasks.md' then
+    ctx.tasks_path = ctx.path
+    ctx.task = tasks.at(tasks.parse(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)), ctx.lnum)
+  end
+  return ctx
+end
+
+local function require_task(ctx)
+  return ctx.task or fail('no task under the cursor')
+end
+
+local function require_adapter(ctx)
+  return ctx.adapter or fail('not inside tmux or Rex')
+end
+
+local function require_project(ctx)
+  return ctx.project or fail('not inside a project')
+end
+
+local function set_quickfix(title, items, empty)
+  if #items == 0 then
+    vim.notify(empty, vim.log.levels.INFO)
+    return
+  end
+  vim.fn.setqflist({}, ' ', { title = title, items = items })
+  vim.cmd.copen()
+end
+
+local function save(ctx)
+  if vim.bo[ctx.bufnr].modified then
+    vim.api.nvim_buf_call(ctx.bufnr, function() vim.cmd('silent write') end)
+  end
+end
+
+local function send_to_pair(ctx, text)
+  require_adapter(ctx)
+  local target, spawned = agent.for_pair(ctx, { prompt = text })
+  if not spawned then
+    agent.send(ctx.adapter, target, text)
+  end
+  return target
+end
+
+local function expand_home(path)
+  if path == '~' or vim.startswith(path, '~/') then
+    return vim.env.HOME .. path:sub(2)
+  end
+  return path
+end
+
+local function worktree_dir(ctx, task)
+  local worktree = task.meta.worktree
+  if not worktree then
+    return nil
+  end
+  worktree = expand_home(worktree)
+  if not vim.startswith(worktree, '/') then
+    worktree = vim.fs.joinpath(vim.fs.dirname(ctx.tasks_path), worktree)
+  end
+  return vim.fs.normalize(worktree)
+end
+
+local function home_dir(ctx)
+  local found = ctx.project
+  return found and (found.index.repo or found.dir) or vim.fs.dirname(ctx.tasks_path)
+end
+
+function M.project()
+  local cwd = vim.fn.getcwd()
+  local root, exists = project.find_root(cwd, vim.env.HOME)
+  local repo = project.repo_of(cwd, runner())
+  local branch = repo and project.branch_of(cwd, runner())
+
+  local function create(name, chosen_repo)
+    if not exists then
+      project.create_root(root, runner())
+    end
+    local created = project.scaffold(root, name, { repo = chosen_repo, branch = branch })
+    vim.cmd.tcd(vim.fn.fnameescape(created.dir))
+    vim.cmd.edit(vim.fn.fnameescape(vim.fs.joinpath(created.dir, 'changes', name, 'proposal.md')))
+  end
+
+  vim.ui.input({ prompt = 'Project name: ' }, guard(function(name)
+    name = name and vim.trim(name) or ''
+    if name == '' then
+      return
+    end
+    if repo and inside(root, repo) then
+      return create(name, nil)
+    end
+    vim.ui.input({ prompt = 'repo: ', default = repo or '' }, guard(function(answer)
+      if answer == nil then
+        return
+      end
+      answer = vim.trim(answer)
+      create(name, answer ~= '' and vim.fs.normalize(expand_home(answer)) or nil)
+    end))
+  end))
+end
+
+function M.pair()
+  local ctx = M.context()
+  local task = require_task(ctx)
+  save(ctx)
+  local text = prompts.pair({ tasks_path = ctx.tasks_path, task = task })
+  local target = send_to_pair(ctx, text)
+  if task.meta.mode ~= 'factory' then
+    tasks.update_file(ctx.tasks_path, task, { meta = { mode = 'pair', target = target.id, agent = target.kind } })
+  end
+end
+
+local function start_factory(ctx, task, choice)
+  local text = prompts.factory({ tasks_path = ctx.tasks_path, task = task, kind = choice.kind, ultra_code = choice.ultra_code })
+  local spawned = agent.for_factory(ctx, { kind = choice.kind, cwd = home_dir(ctx), prompt = text })
+  tasks.update_file(ctx.tasks_path, task, {
+    status = 'START',
+    meta = { mode = 'factory', target = spawned.id, agent = spawned.kind, session = false },
+  })
+  notify.watch_tasks(ctx.tasks_path)
+end
+
+local function factory_context()
+  local ctx = M.context()
+  local task = require_task(ctx)
+  require_adapter(ctx)
+  save(ctx)
+  return ctx, task
+end
+
+function M.factory()
+  local ctx, task = factory_context()
+  start_factory(ctx, task, { kind = config().agent, ultra_code = config().ultra_code })
+end
+
+function M.factory_ask()
+  local ctx, task = factory_context()
+  vim.ui.select({ 'claude', 'codex' }, { prompt = 'Agent' }, guard(function(kind)
+    if not kind then
+      return
+    end
+    if kind == 'codex' then
+      return start_factory(ctx, task, { kind = kind, ultra_code = false })
+    end
+    vim.ui.select({ 'no', 'yes' }, { prompt = 'Use ultracode?' }, guard(function(answer)
+      if answer then
+        start_factory(ctx, task, { kind = kind, ultra_code = answer == 'yes' })
+      end
+    end))
+  end))
+end
+
+function M.note()
+  notes.open(vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win())
+end
+
+function M.resolve()
+  local ctx = M.context()
+  local note = notes.at(ctx.bufnr, ctx.lnum) or fail('no note under the cursor')
+  require_adapter(ctx)
+  save(ctx)
+  send_to_pair(ctx, prompts.resolve_note(note))
+end
+
+function M.resolve_file()
+  local ctx = M.context()
+  local path = ctx.path or fail('the buffer has no file')
+  require_adapter(ctx)
+  save(ctx)
+  send_to_pair(ctx, prompts.resolve_file(path))
+end
+
+function M.notes()
+  local ctx = M.context()
+  local dirs = ctx.project and { ctx.project.dir, ctx.project.index.repo } or { vim.fn.getcwd() }
+  local items = notes.to_quickfix(notes.collect(dirs, runner()))
+  set_quickfix('Agent notes', items, 'agent_workflow: no open notes')
+end
+
+function M.tour()
+  local ctx = M.context()
+  local task = require_task(ctx)
+  local lines = vim.api.nvim_buf_get_lines(ctx.bufnr, 0, -1, false)
+  local found = tour.for_task(tour.parse(lines, vim.fs.dirname(ctx.tasks_path)), task)
+  if not found then
+    vim.notify('agent_workflow: no tour for ' .. task.title, vim.log.levels.INFO)
+    return
+  end
+  set_quickfix('Tour: ' .. found.title, tour.to_quickfix(found), 'agent_workflow: the tour has no steps')
+end
+
+local function listed(adapter, target)
+  for _, candidate in ipairs(adapter.list_agents()) do
+    if candidate.id == target then
+      return candidate
+    end
+  end
+end
+
+function M.open()
+  local ctx = M.context()
+  local task = require_task(ctx)
+  local adapter = require_adapter(ctx)
+  local running = task.meta.target and listed(adapter, task.meta.target)
+  if running then
+    adapter.focus(running.id)
+    return
+  end
+  local session = task.meta.session or fail('no session recorded on the task')
+  if not session:match('^[%w][%w_%-]*$') then
+    fail('invalid session id: ' .. session)
+  end
+  save(ctx)
+  local worktree = worktree_dir(ctx, task)
+  local opts = {
+    cwd = worktree and vim.fn.isdirectory(worktree) == 1 and worktree or home_dir(ctx),
+    kind = task.meta.agent or config().agent,
+    resume = session,
+  }
+  local resumed = task.meta.mode == 'factory' and agent.for_factory(ctx, opts) or agent.spawn(adapter, opts)
+  tasks.update_file(ctx.tasks_path, task, { meta = { target = resumed.id } })
+end
+
+function M.worktree()
+  local ctx = M.context()
+  local dir = worktree_dir(ctx, require_task(ctx)) or fail('no worktree recorded on the task')
+  if vim.fn.isdirectory(dir) == 0 then
+    fail('worktree not found: ' .. dir)
+  end
+  vim.cmd.tcd(vim.fn.fnameescape(dir))
+end
+
+function M.status()
+  local found = require_project(M.context())
+  local by_path = {}
+  for _, change in ipairs(project.changes(found)) do
+    if vim.fn.filereadable(change.tasks_path) == 1 then
+      by_path[change.tasks_path] = tasks.read(change.tasks_path)
+    end
+  end
+  status.refresh(found)
+  set_quickfix('Open tasks', status.open_items(by_path), 'agent_workflow: no open tasks')
+end
+
+function M.pin(target)
+  local ctx = M.context()
+  if target and target ~= '' then
+    agent.pin(target, ctx.tabpage)
+    vim.notify('agent_workflow: pinned ' .. target, vim.log.levels.INFO)
+    return
+  end
+  local agents = require_adapter(ctx).list_agents()
+  if #agents == 0 then
+    fail('no agent in this tab')
+  end
+  vim.ui.select(agents, {
+    prompt = 'Pin agent',
+    format_item = function(item) return string.format('%s %s', item.kind, item.id) end,
+  }, guard(function(choice)
+    if choice then
+      agent.pin(choice.id, ctx.tabpage)
+    end
+  end))
+end
+
+return M
