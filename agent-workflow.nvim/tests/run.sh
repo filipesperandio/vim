@@ -17,7 +17,12 @@ fi
 
 failed=0
 for spec in "${specs[@]}"; do
-  nvim --headless -u "$root/tests/minimal_init.lua" -l "$root/tests/run_file.lua" "$spec" || failed=1
+  output="$(nvim --headless -u "$root/tests/minimal_init.lua" -l "$root/tests/run_file.lua" "$spec" 2>&1)" || failed=1
+  printf '%s\n' "$output"
+  if ! printf '%s\n' "$output" | grep -q "^$(basename "$spec"): [0-9]* passed"; then
+    echo "FAIL $(basename "$spec") stopped before its summary"
+    failed=1
+  fi
 done
 
 if [ "$failed" -eq 0 ]; then echo "ALL PASSED"; else echo "FAILURES"; fi

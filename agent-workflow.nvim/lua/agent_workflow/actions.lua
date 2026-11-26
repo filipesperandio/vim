@@ -345,7 +345,10 @@ function M.worktree()
   if vim.fn.isdirectory(dir) == 0 then
     fail('worktree not found: ' .. dir)
   end
-  vim.cmd.tcd(vim.fn.fnameescape(dir))
+  local escaped = vim.fn.fnameescape(dir)
+  vim.cmd.tabnew()
+  vim.cmd.tcd(escaped)
+  vim.cmd.edit(escaped)
 end
 
 function M.lint()
