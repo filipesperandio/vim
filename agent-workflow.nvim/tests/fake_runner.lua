@@ -22,6 +22,11 @@ function M.new(responses)
     return { code = 0, stdout = '', stderr = '' }
   end
 
+  function fake.spawn(cmd, opts, on_done)
+    on_done(fake.run(cmd, opts))
+    return true
+  end
+
   function fake.stream(cmd, on_line, on_exit)
     local stream = { cmd = cmd, on_line = on_line, on_exit = on_exit, stopped = false }
     table.insert(fake.streams, stream)

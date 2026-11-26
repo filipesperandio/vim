@@ -296,9 +296,19 @@ t.describe('actions', function()
     t.eq(vim.fn.getcompletion('AgentWorkflow fa', 'cmdline'), { 'factory', 'factory_ask' })
   end)
 
+  t.it('lints with vale, or says it is missing', function()
+    t.truthy(vim.tbl_contains(workflow.subcommands(), 'lint'), 'lint subcommand')
+    local real = vim.fn.executable
+    vim.fn.executable = function() return 0 end
+    actions.lint()
+    vim.fn.executable = real
+    t.eq(errors(), {})
+  end)
+
   t.it('maps the ,a keys in setup', function()
     workflow.setup({ notify = false })
     t.truthy(vim.fn.maparg('<leader>aF', 'n') ~= '', 'factory_ask mapped')
     t.eq(vim.fn.maparg('<leader>ap', 'n', false, true).desc, 'Agent workflow: project')
+    t.eq(vim.fn.maparg('<leader>al', 'n', false, true).desc, 'Agent workflow: lint')
   end)
 end)

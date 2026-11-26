@@ -1,0 +1,13 @@
+extends: existence
+message: "'%s' is chat talk; files hold results, not conversation."
+level: error
+ignorecase: true
+tokens:
+  - great question
+  - let me
+  - I'll now
+  - here's what
+  - hope this helps
+  - feel free to
+  - happy to help
+  - as you can see

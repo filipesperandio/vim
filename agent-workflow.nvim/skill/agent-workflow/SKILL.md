@@ -39,6 +39,10 @@ Read the reference for the part you touch:
 
 Templates for new files are in [templates/](templates/) (`{{name}}` and `{{repo}}` are placeholders).
 
+## Optional: lint what you write
+
+If the `vale` command exists, lint the markdown you wrote before you finish: `vale --config <plugin>/vale/.vale.ini <files>`, where `<plugin>` is the agent-workflow.nvim folder that holds this skill (two folders above this file's real path). Fix errors and warnings; suggestions are optional. If `vale` or that config is missing, skip this step; nothing else depends on it.
+
 ## Turn a loose folder into a project
 
 Use this when the user points at a folder that holds ideas in no fixed shape: a todo list, a tech brief, meeting notes, a ticket dump.

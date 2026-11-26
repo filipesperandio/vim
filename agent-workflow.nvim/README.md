@@ -21,6 +21,7 @@ require('agent_workflow').setup({
   keymaps = true,       -- map the <leader>a keys
   notify = true,        -- watch tasks.md files, follow Rex events
   statusline = false,   -- add the task counts to 'statusline'
+  vale = true,          -- lint project markdown with Vale on open and save
 })
 ```
 
@@ -48,6 +49,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,ao` | `open` | Focus the task's agent; if it is gone, resume its session (`claude --resume <id>` or `codex resume <id>`) in a split in the worktree. |
 | `,aw` | `worktree` | `:tcd` into the task's worktree. |
 | `,as` | `status` | Tasks not `DONE` across the project into quickfix, `PENDING` first. |
+| `,al` | `lint` | Lint the current project markdown file with Vale now (it also runs on open and save). |
 | `,aP` | `pin [target]` | Pin the agent for this tab: the given pane or block id, or pick one from a list. |
 
 The pair, factory and resolve keys work only inside tmux or Rex, and the task keys only on a task in a `tasks.md`. When tmux runs inside Rex, the tmux window wins. A newly started agent gets its first prompt on the command line; a running one gets it typed in.
@@ -131,6 +133,10 @@ notify = ["/Users/<you>/.vim/agent-workflow.nvim/bin/agent-workflow-hook", "code
 ```
 
 `notify` takes a single command. If you already have one, call the hook from it with the same last argument.
+
+## Vale (optional)
+
+With [Vale](https://vale.sh) installed (`brew install vale`), markdown files inside a project (a folder with `_index.md`) are linted on open and save, and the alerts show as Neovim diagnostics (`]d`, `[d`, `<C-w>d`). `,al` (`:AgentWorkflow lint`) lints the current file on demand. The config is `vale/.vale.ini`: the Google style with its noisiest rules off, plus the plugin's own `AgentWorkflow` rules (filler words, chat talk, hedging, sentence length). The Google package is downloaded with `vale sync` on the first lint. Without Vale, nothing runs and nothing else changes.
 
 ## Agent skill
 

@@ -1,0 +1,10 @@
+extends: existence
+message: "'%s' hedges; state it or ask with a << note."
+level: suggestion
+ignorecase: true
+tokens:
+  - I think
+  - it seems
+  - might want to
+  - perhaps
+  - arguably

@@ -31,6 +31,16 @@ local function stream(cmd, on_line, on_exit)
   return { stop = function() process:kill('sigterm') end }
 end
 
-M.default = { run = run, stream = stream }
+local function spawn(cmd, opts, on_done)
+  opts = opts or {}
+  local ok = pcall(vim.system, cmd, { text = true, cwd = opts.cwd }, function(result)
+    vim.schedule(function()
+      on_done({ code = result.code, stdout = result.stdout or '', stderr = result.stderr or '' })
+    end)
+  end)
+  return ok
+end
+
+M.default = { run = run, stream = stream, spawn = spawn }
 
 return M

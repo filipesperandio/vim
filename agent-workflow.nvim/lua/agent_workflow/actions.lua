@@ -284,6 +284,17 @@ function M.worktree()
   vim.cmd.tcd(vim.fn.fnameescape(dir))
 end
 
+function M.lint()
+  local vale = require('agent_workflow.vale')
+  if not vale.available() then
+    vim.notify('agent_workflow: vale is not installed; skipping the lint', vim.log.levels.INFO)
+    return
+  end
+  if not vale.lint(0) then
+    vim.notify('agent_workflow: vale only lints markdown inside a project (a folder with _index.md)', vim.log.levels.INFO)
+  end
+end
+
 function M.status()
   local found = require_project(M.context())
   local by_path = {}

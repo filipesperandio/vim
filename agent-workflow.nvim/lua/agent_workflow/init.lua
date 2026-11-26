@@ -6,6 +6,7 @@ local defaults = {
   keymaps = true,
   notify = true,
   statusline = false,
+  vale = true,
 }
 
 local config = vim.deepcopy(defaults)
@@ -25,6 +26,7 @@ M.keys = {
   { 'w', 'worktree' },
   { 's', 'status' },
   { 'P', 'pin' },
+  { 'l', 'lint' },
 }
 
 local TASKS_PATTERN = '*/changes/*/tasks.md'
@@ -109,6 +111,14 @@ local function start_notify()
   follow_rex()
 end
 
+local function lint_on_save()
+  vim.api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
+    group = vim.api.nvim_create_augroup('agent_workflow_vale', { clear = true }),
+    pattern = '*.md',
+    callback = function(args) pcall(require('agent_workflow.vale').lint, args.buf) end,
+  })
+end
+
 function M.setup(opts)
   config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
   if config.keymaps then
@@ -119,6 +129,9 @@ function M.setup(opts)
   end
   if config.statusline then
     require('agent_workflow.status').install()
+  end
+  if config.vale then
+    lint_on_save()
   end
   return config
 end

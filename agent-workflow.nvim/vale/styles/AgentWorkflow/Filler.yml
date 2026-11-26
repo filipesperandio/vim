@@ -1,0 +1,19 @@
+extends: existence
+message: "Cut '%s'; say it plainly."
+level: warning
+ignorecase: true
+tokens:
+  - simply
+  - just
+  - basically
+  - actually
+  - really
+  - very
+  - obviously
+  - clearly
+  - in order to
+  - leverage
+  - utilize
+  - robust
+  - seamless(?:ly)?
+  - comprehensive

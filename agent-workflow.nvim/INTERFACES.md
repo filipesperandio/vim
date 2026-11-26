@@ -412,6 +412,17 @@ Runs `nvim --server "$addr" --remote-expr "v:lua.require'agent_workflow.notify'.
 - Spec files: `local t = require('harness')`, then `t.describe(name, fn)`, `t.it(name, fn)`, `t.before_each(fn)`, `t.eq(actual, expected, msg?)` (deep), `t.truthy(v, msg?)`, `t.falsy(v, msg?)`, `t.raises(fn, pattern?) -> err`, `t.tmpdir() -> path`.
 - One spec file per module: `tests/<module>_spec.lua` (`tests/tmux_spec.lua`, `tests/rex_spec.lua` for adapters).
 
+## vale.lua
+
+| Function | Returns |
+| --- | --- |
+| `config_path()` | Absolute path of `vale/.vale.ini`. |
+| `available()` | Whether `vale` is on `PATH`. |
+| `to_diagnostics(json)` | Vale JSON output as `vim.diagnostic` items; empty for broken output. |
+| `lint(bufnr, opts?)` | Runs Vale on a project markdown buffer and sets diagnostics in `namespace`; `false` when Vale is missing or the file is outside a project. `opts`: `runner`, `executable`, `synced` (for tests). Syncs the style packages first when missing. |
+
+`runner.spawn(cmd, opts, on_done)` runs a command without blocking and calls `on_done(result)` on the main loop.
+
 ## skill.lua
 
 Paths into `skill/agent-workflow/`, the agent skill shipped with the plugin.
