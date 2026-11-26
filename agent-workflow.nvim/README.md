@@ -22,6 +22,7 @@ require('agent_workflow').setup({
   notify = true,        -- watch tasks.md files, follow Rex events
   statusline = false,   -- add the task counts to 'statusline'
   vale = true,          -- lint project markdown with Vale on open and save
+  merge = true,         -- merge agent changes into unsaved edits of project files
 })
 ```
 
@@ -133,6 +134,16 @@ notify = ["/Users/<you>/.vim/agent-workflow.nvim/bin/agent-workflow-hook", "code
 ```
 
 `notify` takes a single command. If you already have one, call the hook from it with the same last argument.
+
+## Agent edits while you type
+
+Files inside a project (a folder with `_index.md`) merge outside changes instead of prompting. When the agent writes a file you have open:
+
+- No unsaved edits: the buffer reloads.
+- Unsaved edits: your edits are merged onto the agent's version with `git merge-file`, against the text you last loaded or saved. The buffer stays unsaved, so nothing reaches disk until `:w`.
+- Both changed the same lines: the buffer gets `<<<<<<< mine` / `>>>>>>> agent` markers and an error diagnostic on each (`]d` jumps); keep one side and delete the markers.
+
+Files outside projects keep Neovim's usual prompt. Without `git`, project files do too.
 
 ## Vale (optional)
 

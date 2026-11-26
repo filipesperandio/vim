@@ -7,6 +7,7 @@ local defaults = {
   notify = true,
   statusline = false,
   vale = true,
+  merge = true,
 }
 
 local config = vim.deepcopy(defaults)
@@ -119,6 +120,19 @@ local function lint_on_save()
   })
 end
 
+local function merge_agent_edits()
+  local merge = require('agent_workflow.merge')
+  vim.api.nvim_create_autocmd('BufReadPost', {
+    group = vim.api.nvim_create_augroup('agent_workflow_merge', { clear = true }),
+    callback = function(args) pcall(merge.track, args.buf) end,
+  })
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(bufnr) then
+      pcall(merge.track, bufnr)
+    end
+  end
+end
+
 function M.setup(opts)
   config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
   if config.keymaps then
@@ -132,6 +146,9 @@ function M.setup(opts)
   end
   if config.vale then
     lint_on_save()
+  end
+  if config.merge then
+    merge_agent_edits()
   end
   return config
 end

@@ -412,6 +412,13 @@ Runs `nvim --server "$addr" --remote-expr "v:lua.require'agent_workflow.notify'.
 - Spec files: `local t = require('harness')`, then `t.describe(name, fn)`, `t.it(name, fn)`, `t.before_each(fn)`, `t.eq(actual, expected, msg?)` (deep), `t.truthy(v, msg?)`, `t.falsy(v, msg?)`, `t.raises(fn, pattern?) -> err`, `t.tmpdir() -> path`.
 - One spec file per module: `tests/<module>_spec.lua` (`tests/tmux_spec.lua`, `tests/rex_spec.lua` for adapters).
 
+## merge.lua
+
+| Function | Returns |
+| --- | --- |
+| `three_way(base, mine, theirs)` | Merged lines and the conflict count, through `git merge-file` (labels `mine`, `base`, `agent`). |
+| `track(bufnr)` | Starts merging outside changes into the buffer when it is a project file; `false` otherwise. Keeps the last loaded or saved text as the base and handles `FileChangedShell` for that buffer only: reload, then apply the merge as unsaved edits, marking conflicts in `namespace`. |
+
 ## vale.lua
 
 | Function | Returns |
