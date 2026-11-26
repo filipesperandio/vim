@@ -11,7 +11,7 @@ Follow the repo's own workflow. Check its instructions (`CLAUDE.md`, `AGENTS.md`
 
 - If the repo uses Graphite and a `graphite-workflow` skill is available, follow it: a stack of branches, each one a reviewable group of related tasks, with logical commits. When a task is done, submit its branch as a draft PR (`gt submit --draft`, never `--force`). Write the PR title and description for every task on that branch, link back to each task (its title and the path of its `tasks.md`), and update them when a later task lands on a branch that already has a PR.
 - If the repo has a `worktree-stack` skill (or similar), use it for the worktree instead of plain `git worktree`.
-- Otherwise: one git worktree for the work, one branch per logical group of tasks, small commits with clear messages.
+- Otherwise, do what the repo's instructions say: that may be one branch and one PR for the whole change, or commits straight to the main branch. Open a PR only when they call for one. If they say nothing, use one worktree and one branch for the change, with small logical commits, and leave it unpushed.
 
 If a worktree or branch named for this work already exists, reuse it. Keep tests passing on every branch.
 
@@ -22,7 +22,7 @@ For each task:
 1. Set it to `IN_PROGRESS` and add `worktree: <path>` (and `branch: <name>` when useful) to its meta line, keeping the keys already there.
 2. Do the work, with tests, and commit.
 3. End it with exactly one of:
-   - `DONE`, the box ticked, a `Result:` line, a tour, and `pr: <url>` in the meta line when the task has a PR;
+   - `DONE`, the box ticked, a `Result:` line, a tour, and `pr: <url>` in the meta line when the task's work is in a PR;
    - `PENDING`, a `Result:` line saying what you need, and `<<` notes where the questions apply.
 
 Record decisions in the change's `decisions.md`. Never report back in chat; the files are the report.
