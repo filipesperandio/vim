@@ -7,6 +7,7 @@ local ANNOUNCED = { PENDING = true, DONE = true }
 
 local watched = {}
 local streams = {}
+local last_target
 
 local function report_errors(fn)
   return function(...)
@@ -151,6 +152,7 @@ function M.follow_rex(adapter, known_targets, on_exit)
     end
     local label = lookup(known_targets, event.target)
     if label then
+      last_target = event.target
       local level = event.state == 'error' and vim.log.levels.ERROR or vim.log.levels.WARN
       vim.notify(string.format('%s: %s', label, event.state), level)
     end
@@ -252,6 +254,9 @@ function M.on_hook(source, raw_json, target)
       record_session(event, target)
     end
     if event.event ~= 'SessionStart' then
+      if target and target ~= '' then
+        last_target = target
+      end
       announce(event)
     end
   end))
@@ -269,6 +274,10 @@ function M.known_targets()
   return known
 end
 
+function M.last_target()
+  return last_target
+end
+
 function M.stop_all()
   for _, entry in pairs(watched) do
     if entry.watcher then
@@ -280,6 +289,7 @@ function M.stop_all()
   end
   watched = {}
   streams = {}
+  last_target = nil
 end
 
 return M

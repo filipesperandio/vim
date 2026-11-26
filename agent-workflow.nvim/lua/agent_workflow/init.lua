@@ -24,6 +24,7 @@ M.keys = {
   { 'q', 'notes' },
   { 't', 'tour' },
   { 'o', 'open' },
+  { 'j', 'jump' },
   { 'w', 'worktree' },
   { 's', 'status' },
   { 'P', 'pin' },

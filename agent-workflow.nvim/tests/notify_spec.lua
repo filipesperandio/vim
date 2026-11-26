@@ -261,6 +261,12 @@ t.describe('notify.on_hook', function()
     t.eq(texts(), { 'claude: Claude is waiting for your input' })
   end)
 
+  t.it('remembers the pane of the last agent that notified', function()
+    notify.on_hook('claude', vim.json.encode({ hook_event_name = 'Notification', session_id = 'x', message = 'waiting' }), '%4')
+    flush(function() return #messages > 0 end)
+    t.eq(notify.last_target(), '%4')
+  end)
+
   t.it('reads Codex payloads and keeps the first line of the message', function()
     watched({ '- [ ] IN_PROGRESS Port parser', '  mode: factory · session: th-9 · agent: codex' })
     notify.on_hook('codex', vim.json.encode({ type = 'agent-turn-complete', ['thread-id'] = 'th-9', ['last-assistant-message'] = 'Done porting.\nDetails follow.' }))

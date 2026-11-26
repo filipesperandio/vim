@@ -48,6 +48,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,aq` | `notes` | `>>` and `<<` notes in the project and its `repo:` into quickfix. |
 | `,at` | `tour` | The task's latest tour into quickfix. |
 | `,ao` | `open` | Focus the task's agent; if it is gone, resume its session (`claude --resume <id>` or `codex resume <id>`) in a split in the worktree. |
+| `,aj` | `jump` | Focus the agent that sent the last notice (a hook message, or Rex reporting a factory agent blocked). |
 | `,aw` | `worktree` | Open the task's worktree in a new tab, `:tcd` into it, and show the folder, so git commands such as `:GitFiles` use the coding repo. The project tab stays as it was. |
 | `,as` | `status` | Tasks not `DONE` across the project into quickfix, `PENDING` first. |
 | `,al` | `lint` | Lint the current project markdown file with Vale now (it also runs on open and save). |

@@ -339,6 +339,12 @@ function M.open()
   tasks.update_file(ctx.tasks_path, task, { meta = { target = resumed.id } })
 end
 
+function M.jump()
+  local adapter = require_adapter(M.context())
+  local target = require('agent_workflow.notify').last_target() or fail('no agent has sent a notice yet')
+  adapter.focus(target)
+end
+
 function M.worktree()
   local ctx = M.context()
   local dir = worktree_dir(ctx, require_task(ctx)) or fail('no worktree recorded on the task')

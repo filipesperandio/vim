@@ -252,6 +252,17 @@ t.describe('actions', function()
     t.eq(adapter.focused, { '%1' })
   end)
 
+  t.it('jumps to the agent that sent the last notice', function()
+    notify.on_hook('claude', vim.json.encode({ hook_event_name = 'Notification', session_id = 'x', message = 'waiting' }), '%3')
+    vim.wait(1000, function() return notify.last_target() ~= nil end)
+    actions.jump()
+    t.eq(adapter.focused, { '%3' })
+  end)
+
+  t.it('says so when no agent has sent a notice', function()
+    t.raises(function() actions.jump() end, 'no agent has sent a notice yet')
+  end)
+
   t.it('resumes a gone session in the worktree and records the new target', function()
     local dir, path = project_with_tasks({
       '- [ ] PENDING Build',
