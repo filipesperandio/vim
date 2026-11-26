@@ -277,7 +277,17 @@ function M.resolve()
   local note = notes.at(ctx.bufnr, ctx.lnum) or fail('no note under the cursor')
   require_adapter(ctx)
   save(ctx)
-  send_to_pair(ctx, function(kind) return prompts.resolve_note(note, kind) end)
+  local build = function(kind) return prompts.resolve_note(note, kind) end
+  local question = notes.question_for(ctx.bufnr, note)
+  local asker = question and agent.by_question_id(ctx.adapter, question.agent)
+  if asker then
+    agent.send(ctx.adapter, asker, build(asker.kind))
+    return
+  end
+  if question then
+    vim.notify(string.format('agent_workflow: %s is not running; sending to the pair agent', question.agent), vim.log.levels.WARN)
+  end
+  send_to_pair(ctx, build)
 end
 
 function M.resolve_file()

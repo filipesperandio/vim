@@ -146,6 +146,24 @@ function M.forget_factories()
   factory_spawned = {}
 end
 
+-- The pane part of the id an agent signs its questions with: tmux `%12` -> `12`, Rex block -> last 6 chars.
+function M.short_id(target)
+  if vim.startswith(target, '%') then
+    return target:sub(2)
+  end
+  return target:sub(-6)
+end
+
+function M.by_question_id(adapter, id)
+  local suffix = id:match('%-([%w]+)$')
+  for _, candidate in ipairs(adapter.list_agents()) do
+    if M.short_id(candidate.id) == suffix then
+      return candidate
+    end
+  end
+  return nil
+end
+
 function M.send(adapter, agent, text)
   adapter.send(agent.id, text, { submit = true })
 end

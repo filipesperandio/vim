@@ -56,14 +56,15 @@ Rules:
 {
   path = '/abs/app/sender.rb',
   lnum = 40,
-  col = 5,                  -- column of the ">>" or "<<" marker
-  kind = 'mine',            -- 'mine' for ">>", 'agent' for "<<"
+  col = 5,                  -- column of the ">>", "<<" or "<id> >" marker
+  kind = 'mine',            -- 'mine' for ">>", 'agent' for "<<" and "<id> >"
+  agent = nil,              -- the asking agent's id for "<id> >" (e.g. 'claude-12')
   marker = '>>',
   text = 'Why three retries?',  -- after the marker, trimmed, comment closer (" -->", " */") removed
 }
 ```
 
-A note line, after leading whitespace and an optional comment leader, starts with `>> ` or `<< ` (the marker followed by a space, or the marker at end of line). Comment leaders: the part of the buffer's `commentstring` before `%s`, trimmed, plus the fallbacks `#`, `--`, `//`, `"`, `;`, `<!--`, `/*`, `*`. `cat <<EOF` and `a >> b` are not notes. A note with no comment leader counts in any file type. `collect` re-checks hits with the fallback leaders only, so an unusual leader (LaTeX `%`) is missed there but found by `at`.
+A note line, after leading whitespace and an optional comment leader, starts with `>> `, `<< ` or `<id> > ` where the id is a name, a hyphen and letters or digits (the marker followed by a space, or the marker at end of line). Comment leaders: the part of the buffer's `commentstring` before `%s`, trimmed, plus the fallbacks `#`, `--`, `//`, `"`, `;`, `<!--`, `/*`, `*`. `cat <<EOF` and `a >> b` are not notes. A note with no comment leader counts in any file type. `collect` re-checks hits with the fallback leaders only, so an unusual leader (LaTeX `%`) is missed there but found by `at`.
 
 ### Tour
 

@@ -23,6 +23,11 @@ local function write_tasks(lines)
 end
 
 t.describe('agent', function()
+  t.it('shortens a target to the id an agent writes in its questions', function()
+    t.eq(agent.short_id('%12'), '12')
+    t.eq(agent.short_id('block:01a20e18-52b5-7dfa-a57d-f3208a4620f4'), '4620f4')
+  end)
+
   t.before_each(function()
     agent.unpin(0)
     agent.forget_factories()

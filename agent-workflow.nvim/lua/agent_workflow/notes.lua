@@ -3,7 +3,7 @@ local M = {}
 local FALLBACK_LEADERS = { '<!--', '/*', '//', '--', '#', '"', ';', '*' }
 local KINDS = { ['>>'] = 'mine', ['<<'] = 'agent' }
 local PLAIN_FILETYPES = { markdown = true, text = true, [''] = true }
-local SEARCH = [[^\s*(\S{1,4}\s*)?(>>|<<)( |$)]]
+local SEARCH = [[^\s*(\S{1,4}\s*)?(>>|<<|[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+ >)( |$)]]
 
 local function split_commentstring(commentstring)
   local left, right = (commentstring or ''):match('^(.-)%%s(.-)$')
@@ -18,27 +18,36 @@ local function leaders(commentstring)
   return list
 end
 
+local function ends_marker(line, after)
+  local char = line:sub(after, after)
+  return char == ' ' or char == ''
+end
+
+-- `>>` is the user, `<<` an agent without an id, `claude-12 >` an agent with one.
 local function marker_at(line, start)
   local marker = line:sub(start, start + 1)
-  local after = line:sub(start + 2, start + 2)
-  if KINDS[marker] and (after == ' ' or after == '') then
+  if KINDS[marker] and ends_marker(line, start + 2) then
     return marker
+  end
+  local id, after = line:match('^([%a][%w]*%-[%w]+) >()', start)
+  if id and ends_marker(line, after) then
+    return id .. ' >', id
   end
   return nil
 end
 
 local function find_marker(line, candidates)
   local start = #line:match('^%s*') + 1
-  local marker = marker_at(line, start)
+  local marker, agent = marker_at(line, start)
   if marker then
-    return marker, start
+    return marker, start, agent
   end
   for _, leader in ipairs(candidates) do
     if line:sub(start, start + #leader - 1) == leader then
       local col = start + #leader + #line:sub(start + #leader):match('^%s*')
-      marker = marker_at(line, col)
+      marker, agent = marker_at(line, col)
       if marker then
-        return marker, col
+        return marker, col, agent
       end
     end
   end
@@ -52,11 +61,13 @@ local function note_text(rest)
 end
 
 local function parse_line(line, candidates)
-  local marker, col = find_marker(line, candidates)
+  local marker, col, agent = find_marker(line, candidates)
   if not marker then
     return nil
   end
-  return { col = col, kind = KINDS[marker], marker = marker, text = note_text(line:sub(col + 2)) }
+  local note = { col = col, kind = KINDS[marker] or 'agent', marker = marker, text = note_text(line:sub(col + #marker)) }
+  note.agent = agent
+  return note
 end
 
 function M.parse(lines, path, commentstring)
@@ -162,7 +173,7 @@ local function search_with_fs(dirs)
       local path = vim.fs.joinpath(dir, name)
       if kind == 'file' and not vim.fs.basename(name):match('^%.') then
         for lnum, text in ipairs(readable_lines(path) or {}) do
-          if text:find('[<>][<>]') then
+          if text:find('[<>][<>]') or text:find('%w >') then
             table.insert(hits, { path = path, lnum = lnum, text = text })
           end
         end
@@ -197,6 +208,27 @@ function M.collect(dirs, runner)
     return a.lnum < b.lnum
   end)
   return notes
+end
+
+-- The agent question a note answers: itself, or the nearest one in the run of notes right above it.
+function M.question_for(bufnr, note)
+  if note.agent then
+    return note
+  end
+  local candidates = leaders(vim.bo[bufnr].commentstring)
+  local lnum = note.lnum - 1
+  while lnum >= 1 do
+    local above = parse_line(vim.api.nvim_buf_get_lines(bufnr, lnum - 1, lnum, false)[1], candidates)
+    if not above then
+      return nil
+    end
+    if above.agent then
+      above.path, above.lnum = note.path, lnum
+      return above
+    end
+    lnum = lnum - 1
+  end
+  return nil
 end
 
 function M.to_quickfix(notes)

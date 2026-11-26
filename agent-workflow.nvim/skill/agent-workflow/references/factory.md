@@ -23,6 +23,6 @@ For each task:
 2. Do the work, with tests, and commit.
 3. End it with exactly one of:
    - `DONE`, the box ticked, a `Result:` line, a tour, and `pr: <url>` in the meta line when the task's work is in a PR;
-   - `PENDING`, a `Result:` line saying what you need, and `<<` notes where the questions apply.
+   - `PENDING`, a `Result:` line saying what you need, and `<id> > question` notes where the questions apply (see [notes](notes.md)).
 
 Record decisions in the change's `decisions.md`. Never report back in chat; the files are the report.

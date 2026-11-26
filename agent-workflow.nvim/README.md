@@ -45,7 +45,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,an` | `note` | Open a `>> ` line above the cursor in insert mode (inside a comment in code). |
 | `,ar` | `resolve` | Send the note under the cursor to the pair agent. |
 | `,aR` | `resolve_file` | Send every note in the file to the pair agent. |
-| `,aq` | `notes` | `>>` and `<<` notes in the project and its `repo:` into quickfix. |
+| `,aq` | `notes` | `>>` notes and agent questions in the project and its `repo:` into quickfix. |
 | `,at` | `tour` | The task's latest tour into quickfix. |
 | `,ao` | `open` | Focus the task's agent; if it is gone, resume its session (`claude --resume <id>` or `codex resume <id>`) in a split in the worktree. |
 | `,aj` | `jump` | Focus the agent that sent the last notice (a hook message, or Rex reporting a factory agent blocked). |
@@ -82,11 +82,14 @@ projects/<project>/
 
 ## Notes
 
-`>> text` is your note and `<< text` the agent asking back, each on its own line. In code the note sits inside a comment:
+`>> text` is your note. An agent asks like a shell prompt, `<id> > text`, where the id is the agent and its pane (`claude-12` for tmux pane `%12`, or the last 6 characters of a Rex block). Each sits on its own line; in code, inside a comment:
 
 ```ruby
-# >> Why three retries?
+# claude-12 > Keep three retries?
+# >> yes, the API flakes
 ```
+
+`,ar` on an agent question, or on your `>>` reply right under one, sends it to the agent that asked; if that agent is gone it goes to the pair agent with a warning. Other notes go to the pair agent. `<< text` from older files still counts as an agent question without an id.
 
 A note applies where it sits. The agent resolves it by editing the files (and `decisions.md` or `corrections.md` when it applies), then deletes the note. `,ar` and `,aR` save the buffer before sending.
 

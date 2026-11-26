@@ -237,6 +237,34 @@ t.describe('actions', function()
     t.truthy(adapter.sent[1].text:find(file .. ':2', 1, true))
   end)
 
+  t.it('sends a reply under an agent question to that agent', function()
+    adapter.agents = { claude('%12'), claude('%1') }
+    local file = real_tmpdir() .. '/app.rb'
+    write(file, { 'def a', '  # claude-12 > Keep three retries?', '  # >> yes', 'end' })
+    edit(file, 3)
+    actions.resolve()
+    t.eq(adapter.sent[1].target, '%12')
+    t.truthy(adapter.sent[1].text:find(file .. ':3', 1, true))
+  end)
+
+  t.it('sends the agent question itself to that agent', function()
+    adapter.agents = { claude('%12'), claude('%1') }
+    local file = real_tmpdir() .. '/notes.md'
+    write(file, { 'claude-12 > Which queue?' })
+    edit(file, 1)
+    actions.resolve()
+    t.eq(adapter.sent[1].target, '%12')
+  end)
+
+  t.it('falls back to the pair agent when the asking agent is gone', function()
+    local file = real_tmpdir() .. '/notes.md'
+    write(file, { 'claude-99 > Which queue?', '>> default' })
+    edit(file, 2)
+    actions.resolve()
+    t.eq(adapter.sent[1].target, '%1')
+    t.truthy(vim.iter(messages):any(function(m) return m.message:find('claude-99 is not running', 1, true) ~= nil end))
+  end)
+
   t.it('resolves every note in the file', function()
     local file = real_tmpdir() .. '/notes.md'
     write(file, { '>> one' })

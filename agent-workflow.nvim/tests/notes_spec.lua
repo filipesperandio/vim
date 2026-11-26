@@ -29,6 +29,14 @@ t.describe('notes.parse', function()
     })
   end)
 
+  t.it('reads an agent question with its id like a shell prompt', function()
+    local parsed = notes.parse({ '# claude-12 > Keep three retries?', 'codex-4620f4 >', 'a > b', 'x-1 >> y' }, '/a.rb', '# %s')
+    t.eq(parsed, {
+      { path = '/a.rb', lnum = 1, col = 3, kind = 'agent', agent = 'claude-12', marker = 'claude-12 >', text = 'Keep three retries?' },
+      { path = '/a.rb', lnum = 2, col = 1, kind = 'agent', agent = 'codex-4620f4', marker = 'codex-4620f4 >', text = '' },
+    })
+  end)
+
   t.it('reads notes inside the buffer comment leader', function()
     local parsed = notes.parse({ '    # >> Rename this', 'x = 1' }, '/a.rb', '# %s')
     t.eq(#parsed, 1)
@@ -115,7 +123,7 @@ t.describe('notes.collect', function()
     project = base .. '/projects/p'
     repo = base .. '/repo'
     write(project .. '/changes/p/tasks.md', { '- [ ] task', '>> project note' })
-    write(repo .. '/app/sender.rb', { 'def send', '  # << agent asks', '  a >> b', 'end' })
+    write(repo .. '/app/sender.rb', { 'def send', '  # << agent asks', '  a >> b', 'end', '  # claude-12 > which queue?' })
     write(repo .. '/lib/z.lua', { '-- >> lua note' })
   end)
 
@@ -123,6 +131,7 @@ t.describe('notes.collect', function()
     return {
       { path = project .. '/changes/p/tasks.md', lnum = 2, col = 1, kind = 'mine', marker = '>>', text = 'project note' },
       { path = repo .. '/app/sender.rb', lnum = 2, col = 5, kind = 'agent', marker = '<<', text = 'agent asks' },
+      { path = repo .. '/app/sender.rb', lnum = 5, col = 5, kind = 'agent', agent = 'claude-12', marker = 'claude-12 >', text = 'which queue?' },
       { path = repo .. '/lib/z.lua', lnum = 1, col = 4, kind = 'mine', marker = '>>', text = 'lua note' },
     }
   end
@@ -135,6 +144,7 @@ t.describe('notes.collect', function()
         repo .. '/app/sender.rb:2:3:  # << agent asks',
         project .. '/changes/p/tasks.md:2:1:>> project note',
         repo .. '/app/sender.rb:2:3:  # << agent asks',
+        repo .. '/app/sender.rb:5:3:  # claude-12 > which queue?',
       }, '\n') .. '\n' } },
     })
     t.eq(notes.collect({ project, repo }, fake), expected())
@@ -166,7 +176,7 @@ t.describe('notes.collect', function()
     vim.fn.mkdir(repo .. '/.git', 'p')
     write(repo .. '/.gitignore', { 'vendor/' })
     write(repo .. '/vendor/x.rb', { '# >> ignored' })
-    t.eq(#notes.collect({ repo }, require('agent_workflow.runner').default), 2)
+    t.eq(#notes.collect({ repo }, require('agent_workflow.runner').default), 3)
   end)
 
   t.it('walks the dirs when rg cannot run', function()
