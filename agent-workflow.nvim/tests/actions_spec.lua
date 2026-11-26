@@ -265,6 +265,25 @@ t.describe('actions', function()
     t.eq(vim.uv.fs_realpath(vim.api.nvim_buf_get_name(0)), home .. '/projects/idea/changes/idea/proposal.md')
   end)
 
+  t.it('reuses a project with an index without asking for repo:', function()
+    local home = real_tmpdir()
+    write(home .. '/projects/kept/_index.md', { '---', 'repo: ~/old', '---', '# kept' })
+    local real_home, real_input = vim.env.HOME, vim.ui.input
+    local prompts = {}
+    vim.env.HOME = home
+    vim.ui.input = function(opts, on_confirm)
+      table.insert(prompts, opts)
+      on_confirm('kept')
+    end
+    vim.cmd.cd(vim.fn.fnameescape(home))
+    actions.project()
+    vim.ui.input, vim.env.HOME = real_input, real_home
+    t.eq(errors(), {})
+    t.eq(#prompts, 1)
+    t.eq(vim.uv.fs_realpath(vim.fn.getcwd()), home .. '/projects/kept')
+    t.eq(vim.uv.fs_realpath(vim.api.nvim_buf_get_name(0)), home .. '/projects/kept/_index.md')
+  end)
+
   t.it('reports errors from the command instead of raising', function()
     local file = real_tmpdir() .. '/plain.txt'
     write(file, { 'nothing' })

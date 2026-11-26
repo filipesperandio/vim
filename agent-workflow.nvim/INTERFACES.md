@@ -253,7 +253,8 @@ create_root(path, runner) -> nil                      -- (effect) mkdir -p; `git
 find(path) -> Project | nil                           -- nearest ancestor (or path itself) holding _index.md
 read_index(dir) -> { repo = string|nil, branches = string[] }
 render_index(index, name) -> string[]                 -- lines of _index.md
-scaffold(root, name, opts) -> Project                 -- (effect) opts: { repo?: string, branch?: string }
+scaffold(root, name, opts) -> Project & { entry }     -- (effect) opts: { repo?: string, branch?: string }; reuses an existing folder (adds _index.md only when missing); entry = file to open
+has_index(root, name) -> boolean
   -- writes <root>/<name>/_index.md and changes/<name>/proposal.md ("# Proposal: <name>" plus Why / What changes / Out of scope headings);
   -- errors when <root>/<name> exists
 repo_of(dir, runner) -> string | nil                  -- git rev-parse --show-toplevel
@@ -375,7 +376,7 @@ One function per subcommand, each **(effect)**, built from the modules above. `c
 
 | Function | Does |
 | --- | --- |
-| `project()` | find_root, create_root when missing, `vim.ui.input` for the name, confirm `repo:` (skipped when the root is inside that repo), scaffold, `:tcd`, `:edit` the proposal |
+| `project()` | find_root, create_root when missing, `vim.ui.input` for the name, confirm `repo:` (skipped when the project has an `_index.md` or the root is inside that repo), scaffold, `:tcd`, `:edit` the scaffold's `entry` |
 | `pair()` | task under cursor → `for_pair` with `prompts.pair` (sent with `agent.send` unless just spawned) → `update_file(meta mode=pair, target, agent)` |
 | `factory()` | config defaults → `for_factory` with `prompts.factory` as the first prompt → status `START`, meta `mode=factory`, `target`, `agent` (old `session` dropped) → `notify.watch_tasks` |
 | `factory_ask()` | as `factory`, asking agent (`vim.ui.select` claude/codex) and ultra_code (yes/no) |

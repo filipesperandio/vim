@@ -57,4 +57,6 @@ Use this when the user points at a folder that holds ideas in no fixed shape: a 
 7. **Ask in the files.** Where the source is ambiguous or contradicts itself, write a `<<` question at that spot instead of guessing.
 8. **Report in `_index.md`.** End with a short list of what moved where and which `<<` questions are open. In chat, give only the path.
 
+When a file or folder already exists, use it: fill in what is missing and never fail or overwrite because something is already there.
+
 Do not invent tasks, decisions or requirements the sources do not support. Short and plain beats complete.

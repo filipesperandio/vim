@@ -150,6 +150,7 @@ t.describe('project', function()
         dir = root .. '/retry',
         name = 'retry',
         index = { repo = home .. '/code', branches = { 'main' } },
+        entry = root .. '/retry/changes/retry/proposal.md',
       })
       t.eq(vim.fn.readfile(root .. '/retry/_index.md'), { '---', 'repo: ~/code', 'branches:', '  - main', '---', '# retry' })
       t.eq(vim.fn.readfile(root .. '/retry/changes/retry/proposal.md'), {
@@ -157,10 +158,27 @@ t.describe('project', function()
       })
     end)
 
-    t.it('raises when the project exists', function()
+    t.it('opens the proposal of a new project', function()
       local root = mkdir(home .. '/projects')
-      mkdir(root .. '/taken')
-      t.raises(function() project.scaffold(root, 'taken', {}) end, 'already exists')
+      t.eq(project.scaffold(root, 'fresh', {}).entry, root .. '/fresh/changes/fresh/proposal.md')
+    end)
+
+    t.it('reuses an existing folder, adding only the index', function()
+      local root = mkdir(home .. '/projects')
+      write(root .. '/loose/todo.md', { '- an idea' })
+      local result = project.scaffold(root, 'loose', { repo = home .. '/code', branch = 'main' })
+      t.eq(result.entry, root .. '/loose/_index.md')
+      t.eq(vim.fn.readfile(root .. '/loose/_index.md'), { '---', 'repo: ~/code', 'branches:', '  - main', '---', '# loose' })
+      t.eq(vim.fn.readfile(root .. '/loose/todo.md'), { '- an idea' })
+      t.falsy(vim.uv.fs_stat(root .. '/loose/changes'), 'no change folder')
+    end)
+
+    t.it('keeps an existing index untouched', function()
+      local root = mkdir(home .. '/projects')
+      write(root .. '/kept/_index.md', { '---', 'repo: ~/old', '---', '# kept' })
+      local result = project.scaffold(root, 'kept', { repo = home .. '/new', branch = 'main' })
+      t.eq(result.entry, root .. '/kept/_index.md')
+      t.eq(vim.fn.readfile(root .. '/kept/_index.md'), { '---', 'repo: ~/old', '---', '# kept' })
     end)
   end)
 

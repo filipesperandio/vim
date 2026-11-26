@@ -132,7 +132,7 @@ function M.project()
     end
     local created = project.scaffold(root, name, { repo = chosen_repo, branch = branch })
     vim.cmd.tcd(vim.fn.fnameescape(created.dir))
-    vim.cmd.edit(vim.fn.fnameescape(vim.fs.joinpath(created.dir, 'changes', name, 'proposal.md')))
+    vim.cmd.edit(vim.fn.fnameescape(created.entry))
   end
 
   vim.ui.input({ prompt = 'Project name: ' }, guard(function(name)
@@ -140,7 +140,7 @@ function M.project()
     if name == '' then
       return
     end
-    if repo and inside(root, repo) then
+    if project.has_index(root, name) or (repo and inside(root, repo)) then
       return create(name, nil)
     end
     vim.ui.input({ prompt = 'repo: ', default = repo or '' }, guard(function(answer)

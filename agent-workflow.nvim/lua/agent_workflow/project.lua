@@ -175,15 +175,23 @@ end
 function M.scaffold(root, name, opts)
   opts = opts or {}
   local dir = vim.fs.joinpath(vim.fs.normalize(root), name)
-  if vim.uv.fs_stat(dir) then
-    error('project: ' .. dir .. ' already exists', 0)
-  end
-  local change = vim.fs.joinpath(dir, 'changes', name)
-  vim.fn.mkdir(change, 'p')
+  local index_path = vim.fs.joinpath(dir, INDEX)
   local index = { repo = opts.repo, branches = opts.branch and { opts.branch } or {} }
-  vim.fn.writefile(M.render_index(index, name), vim.fs.joinpath(dir, INDEX))
-  vim.fn.writefile(require('agent_workflow.skill').template('proposal', { name = name }), vim.fs.joinpath(change, 'proposal.md'))
-  return project_at(dir)
+  local entry = index_path
+  if not is_dir(dir) then
+    local change = vim.fs.joinpath(dir, 'changes', name)
+    vim.fn.mkdir(change, 'p')
+    entry = vim.fs.joinpath(change, 'proposal.md')
+    vim.fn.writefile(require('agent_workflow.skill').template('proposal', { name = name }), entry)
+  end
+  if vim.fn.filereadable(index_path) == 0 then
+    vim.fn.writefile(M.render_index(index, name), index_path)
+  end
+  return vim.tbl_extend('force', project_at(dir), { entry = entry })
+end
+
+function M.has_index(root, name)
+  return vim.fn.filereadable(vim.fs.joinpath(vim.fs.normalize(root), name, INDEX)) == 1
 end
 
 function M.changes(project)

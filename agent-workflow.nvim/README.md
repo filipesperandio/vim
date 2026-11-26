@@ -36,7 +36,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 
 | Key | Command | Does |
 | --- | --- | --- |
-| `,ap` | `project` | Start a project: asks for the name, confirms `repo:`, writes `_index.md` and `changes/<name>/proposal.md`, `:tcd` into it and opens the proposal. |
+| `,ap` | `project` | Start or reopen a project: asks for the name, then `:tcd` into it. A new project gets `_index.md` (after confirming `repo:`) and `changes/<name>/proposal.md`, and opens the proposal. An existing folder keeps its files, gets `_index.md` only when missing, and opens `_index.md`. |
 | `,aa` | `pair` | Pair on the task under the cursor: reuses the pinned or last agent in the tab (Claude, then Codex, skipping factory sessions), or starts Claude in the project's `repo:` and pins it. |
 | `,af` | `factory` | Factory mode with the defaults: a new agent in a new split, the task marked `START` with `mode: factory`. |
 | `,aF` | `factory_ask` | Factory mode, asking for the agent and, for Claude, whether to use ultracode. |
