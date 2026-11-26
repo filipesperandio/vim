@@ -16,6 +16,7 @@ return {
   'ruanyl/vim-gh-line',
 
   -- editing
+  'tpope/vim-sensible',
   'tpope/vim-abolish',
   'tpope/vim-markdown',
   'tpope/vim-surround',
@@ -48,9 +49,6 @@ return {
   -- color theme
   'morhetz/gruvbox',
 
-  -- copilot
-  'github/copilot.vim',
-
   -- nvim-only from here down: no mirror in plugins.vim
 
   -- Syntax trees: better highlighting and indent (ruby is a modest upgrade,
@@ -63,12 +61,12 @@ return {
     config = function()
       require('nvim-treesitter').install({
         'ruby', 'typescript', 'tsx', 'javascript', 'json',
-        'lua', 'vim', 'vimdoc', 'yaml', 'markdown', 'terraform', 'hcl',
+        'lua', 'vim', 'vimdoc', 'yaml', 'markdown', 'terraform', 'hcl', 'mermaid',
       })
       vim.api.nvim_create_autocmd('FileType', {
         pattern = {
           'ruby', 'typescript', 'typescriptreact', 'javascript', 'javascriptreact', 'json',
-          'lua', 'vim', 'help', 'yaml', 'markdown', 'terraform', 'hcl',
+          'lua', 'vim', 'help', 'yaml', 'markdown', 'terraform', 'hcl', 'mermaid',
         },
         callback = function()
           if pcall(vim.treesitter.start) then
@@ -91,6 +89,11 @@ return {
     },
     config = function()
       vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
+      -- Projects without their own typescript fall back to the global install
+      local tsc = vim.uv.fs_realpath(vim.fn.exepath('tsc'))
+      if tsc then
+        vim.lsp.config('ts_ls', { init_options = { tsserver = { fallbackPath = vim.fs.joinpath(vim.fs.dirname(vim.fs.dirname(tsc)), 'lib') } } })
+      end
       vim.lsp.enable({ 'ruby_lsp', 'ts_ls' })
       vim.diagnostic.config({ virtual_text = true })
     end,
@@ -98,13 +101,83 @@ return {
 
   -- Completion fed by LSP/path/buffer. Keymaps (default preset):
   -- menu auto-shows, <C-n>/<C-p> select, <C-y> accept, <C-space> toggle docs.
-  -- Tab stays with copilot/Tab_Or_Complete as before.
+  -- Tab is minuet's (below), falling back to Tab_Or_Complete.
   {
     'saghen/blink.cmp',
     version = '1.*', -- release version pulls the prebuilt fuzzy-matcher binary
     opts = {
       sources = { default = { 'lsp', 'path', 'buffer' } },
     },
+  },
+
+  -- AI ghost text from a local Ollama model (qwen2.5-coder:1.5b), no API cost.
+  -- Tab accepts the whole suggestion, <A-a> one line, <A-w> one word,
+  -- <A-]>/<A-[> cycle or trigger, <A-e> dismisses.
+  {
+    'milanglacier/minuet-ai.nvim',
+    dependencies = { 'nvim-lua/plenary.nvim' },
+    config = function()
+      require('minuet').setup({
+        provider = 'openai_fim_compatible',
+        n_completions = 1,
+        context_window = 1024,
+        virtualtext = {
+          auto_trigger_ft = { '*' },
+          keymap = {
+            accept_line = '<A-a>',
+            accept_word = '<A-w>',
+            prev = '<A-[>',
+            next = '<A-]>',
+            dismiss = '<A-e>',
+          },
+        },
+        provider_options = {
+          openai_fim_compatible = {
+            api_key = 'TERM', -- Ollama needs no key; minuet requires an env var name
+            name = 'Ollama',
+            end_point = 'http://localhost:11434/v1/completions',
+            model = 'qwen2.5-coder:1.5b',
+            optional = { max_tokens = 56, top_p = 0.9 },
+          },
+        },
+      })
+      -- After shared/functions.vim maps <Tab> to Tab_Or_Complete.
+      vim.api.nvim_create_autocmd('VimEnter', {
+        once = true,
+        callback = function()
+          vim.keymap.set('i', '<Tab>', function()
+            local virtualtext = require('minuet.virtualtext')
+            if virtualtext.action.is_visible() then
+              virtualtext.action.accept()
+            else
+              local keys = vim.api.nvim_replace_termcodes(vim.fn.Tab_Or_Complete(), true, false, true)
+              vim.api.nvim_feedkeys(keys, 'n', false)
+            end
+          end, { desc = 'Accept AI suggestion or complete' })
+        end,
+      })
+    end,
+  },
+
+  -- Mermaid diagrams (.mmd): ,mp preview in the browser, ,mf format, ,mx stop
+  {
+    'kevalin/mermaid.nvim',
+    dependencies = { 'nvim-treesitter/nvim-treesitter' },
+    ft = 'mermaid',
+    config = function()
+      require('mermaid').setup({ lint = { enabled = vim.fn.executable('mmdc') == 1 } })
+      local function map(lhs, cmd, desc)
+        vim.keymap.set('n', lhs, '<cmd>' .. cmd .. '<CR>', { buffer = true, desc = desc })
+      end
+      vim.api.nvim_create_autocmd('FileType', {
+        pattern = 'mermaid',
+        callback = function()
+          map('<leader>mp', 'MermaidPreview', 'Mermaid preview')
+          map('<leader>mf', 'MermaidFormat', 'Mermaid format')
+          map('<leader>mx', 'MermaidPreviewStop', 'Mermaid stop preview')
+        end,
+      })
+    end,
   },
 
   -- Agent workflow: tasks, notes and agents driven from project files (,a keys)

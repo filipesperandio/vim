@@ -26,6 +26,7 @@ Plug 'tpope/vim-fugitive'
 Plug 'ruanyl/vim-gh-line'
 
 " editing
+Plug 'tpope/vim-sensible'
 Plug 'tpope/vim-abolish'
 Plug 'tpope/vim-markdown'
 Plug 'tpope/vim-surround'
@@ -57,8 +58,5 @@ Plug 'vim-airline/vim-airline'
 
 " color theme
 Plug 'morhetz/gruvbox'
-
-" copilot
-Plug 'github/copilot.vim'
 
 call plug#end()
