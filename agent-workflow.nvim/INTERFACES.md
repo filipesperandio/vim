@@ -417,6 +417,7 @@ Runs `nvim --server "$addr" --remote-expr "v:lua.require'agent_workflow.notify'.
 | Function | Returns |
 | --- | --- |
 | `three_way(base, mine, theirs)` | Merged lines and the conflict count, through `git merge-file` (labels `mine`, `base`, `agent`). |
+| `save(bufnr)` | Writes the buffer when modified and free of conflict markers; called on `InsertLeave` for tracked buffers. |
 | `track(bufnr)` | Starts merging outside changes into the buffer when it is a project file; `false` otherwise. Keeps the last loaded or saved text as the base and handles `FileChangedShell` for that buffer only: reload, then apply the merge as unsaved edits, marking conflicts in `namespace`. |
 
 ## vale.lua

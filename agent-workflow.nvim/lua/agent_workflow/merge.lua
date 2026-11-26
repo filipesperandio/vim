@@ -87,6 +87,21 @@ local function on_file_changed(bufnr)
   end)
 end
 
+local function has_conflicts(bufnr)
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
+    if vim.startswith(line, '<<<<<<< ') then
+      return true
+    end
+  end
+  return false
+end
+
+function M.save(bufnr)
+  if vim.bo[bufnr].modified and vim.bo[bufnr].buftype == '' and not has_conflicts(bufnr) then
+    vim.api.nvim_buf_call(bufnr, function() vim.cmd('silent! update') end)
+  end
+end
+
 function M.track(bufnr)
   bufnr = bufnr == 0 and vim.api.nvim_get_current_buf() or bufnr
   local path = vim.api.nvim_buf_get_name(bufnr)
@@ -107,6 +122,11 @@ function M.track(bufnr)
     group = group,
     buffer = bufnr,
     callback = function() on_file_changed(bufnr) end,
+  })
+  vim.api.nvim_create_autocmd('InsertLeave', {
+    group = group,
+    buffer = bufnr,
+    callback = function() M.save(bufnr) end,
   })
   vim.api.nvim_create_autocmd('BufWipeout', {
     group = group,

@@ -143,7 +143,9 @@ Files inside a project (a folder with `_index.md`) merge outside changes instead
 - Unsaved edits: your edits are merged onto the agent's version with `git merge-file`, against the text you last loaded or saved. The buffer stays unsaved, so nothing reaches disk until `:w`.
 - Both changed the same lines: the buffer gets `<<<<<<< mine` / `>>>>>>> agent` markers and an error diagnostic on each (`]d` jumps); keep one side and delete the markers.
 
-Files outside projects keep Neovim's usual prompt. Without `git`, project files do too.
+Project files also save when you leave insert mode, unless they hold conflict markers, so the agent sees finished edits.
+
+Files outside projects keep Neovim's usual prompt and are never saved for you. Without `git`, project files keep the prompt too.
 
 ## Vale (optional)
 
