@@ -11,7 +11,7 @@ Follow the repo's own workflow. Check its instructions (`CLAUDE.md`, `AGENTS.md`
 
 - If the repo uses Graphite and a `graphite-workflow` skill is available, follow it: a stack of branches, each one a reviewable group of related tasks, with logical commits. When a task is done, submit its branch as a draft PR (`gt submit --draft`, never `--force`). Write the PR title and description for every task on that branch, link back to each task (its title and the path of its `tasks.md`), and update them when a later task lands on a branch that already has a PR.
 - If the repo has a `worktree-stack` skill (or similar), use it for the worktree instead of plain `git worktree`.
-- Otherwise, do what the repo's instructions say: that may be one branch and one PR for the whole change, or commits straight to the main branch. Open a PR only when they call for one. If they say nothing, use one worktree and one branch for the change, with small logical commits, and leave it unpushed.
+- Otherwise, do what the repo's instructions say: that may be one branch and one PR for the whole change, or commits straight to the main branch. Open a PR only when they call for one. If they say nothing, use one worktree and one branch for the change, with small logical commits, and push the branch to the remote.
 
 If a worktree or branch named for this work already exists, reuse it. Keep tests passing on every branch.
 
