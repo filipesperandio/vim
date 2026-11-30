@@ -255,6 +255,7 @@ find(path) -> Project | nil                           -- nearest ancestor (or pa
 read_index(dir) -> { repo = string|nil, branches = string[] }
 render_index(index, name) -> string[]                 -- lines of _index.md
 scaffold(root, name, opts) -> Project & { entry }     -- (effect) opts: { repo?: string, branch?: string }; reuses an existing folder (adds _index.md only when missing); entry = file to open
+recent(root, limit) -> string[]                      -- names of projects with _index.md, newest file change first
 has_index(root, name) -> boolean
   -- writes <root>/<name>/_index.md and changes/<name>/proposal.md ("# Proposal: <name>" plus Why / What changes / Out of scope headings);
   -- errors when <root>/<name> exists

@@ -121,6 +121,9 @@ local function home_dir(ctx)
   return found and (found.index.repo or found.dir) or vim.fs.dirname(ctx.tasks_path)
 end
 
+local RECENT_PROJECTS = 5
+local NEW_PROJECT = 'New project…'
+
 function M.project()
   local cwd = vim.fn.getcwd()
   local root, exists = project.find_root(cwd, vim.env.HOME)
@@ -136,21 +139,35 @@ function M.project()
     vim.cmd.edit(vim.fn.fnameescape(created.entry))
   end
 
-  vim.ui.input({ prompt = 'Project name: ' }, guard(function(name)
-    name = name and vim.trim(name) or ''
-    if name == '' then
-      return
-    end
-    if project.has_index(root, name) or (repo and inside(root, repo)) then
-      return create(name, nil)
-    end
-    vim.ui.input({ prompt = 'repo: ', default = repo or '' }, guard(function(answer)
-      if answer == nil then
+  local function ask_name()
+    vim.ui.input({ prompt = 'Project name: ' }, guard(function(name)
+      name = name and vim.trim(name) or ''
+      if name == '' then
         return
       end
-      answer = vim.trim(answer)
-      create(name, answer ~= '' and vim.fs.normalize(expand_home(answer)) or nil)
+      if project.has_index(root, name) or (repo and inside(root, repo)) then
+        return create(name, nil)
+      end
+      vim.ui.input({ prompt = 'repo: ', default = repo or '' }, guard(function(answer)
+        if answer == nil then
+          return
+        end
+        answer = vim.trim(answer)
+        create(name, answer ~= '' and vim.fs.normalize(expand_home(answer)) or nil)
+      end))
     end))
+  end
+
+  local recent = exists and project.recent(root, RECENT_PROJECTS) or {}
+  if #recent == 0 then
+    return ask_name()
+  end
+  vim.ui.select(vim.list_extend(recent, { NEW_PROJECT }), { prompt = 'Project' }, guard(function(choice)
+    if choice == NEW_PROJECT then
+      ask_name()
+    elseif choice then
+      create(choice, nil)
+    end
   end))
 end
 

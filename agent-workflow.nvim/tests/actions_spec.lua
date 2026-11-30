@@ -384,18 +384,39 @@ t.describe('actions', function()
   t.it('reuses a project with an index without asking for repo:', function()
     local home = real_tmpdir()
     write(home .. '/projects/kept/_index.md', { '---', 'repo: ~/old', '---', '# kept' })
-    local real_home, real_input = vim.env.HOME, vim.ui.input
+    local real_home, real_input, real_select = vim.env.HOME, vim.ui.input, vim.ui.select
     local prompts = {}
     vim.env.HOME = home
+    vim.ui.select = function(items, _, on_choice) on_choice(items[#items]) end
     vim.ui.input = function(opts, on_confirm)
       table.insert(prompts, opts)
       on_confirm('kept')
     end
     vim.cmd.cd(vim.fn.fnameescape(home))
     actions.project()
-    vim.ui.input, vim.env.HOME = real_input, real_home
+    vim.ui.input, vim.ui.select, vim.env.HOME = real_input, real_select, real_home
     t.eq(errors(), {})
     t.eq(#prompts, 1)
+    t.eq(vim.uv.fs_realpath(vim.fn.getcwd()), home .. '/projects/kept')
+    t.eq(vim.uv.fs_realpath(vim.api.nvim_buf_get_name(0)), home .. '/projects/kept/_index.md')
+  end)
+
+  t.it('offers recent projects and opens the one picked', function()
+    local home = real_tmpdir()
+    write(home .. '/projects/kept/_index.md', { '---', '---', '# kept' })
+    local real_home, real_input, real_select = vim.env.HOME, vim.ui.input, vim.ui.select
+    local offered
+    vim.env.HOME = home
+    vim.ui.select = function(items, _, on_choice)
+      offered = items
+      on_choice(items[1])
+    end
+    vim.ui.input = function() error('asked for a name') end
+    vim.cmd.cd(vim.fn.fnameescape(home))
+    actions.project()
+    vim.ui.input, vim.ui.select, vim.env.HOME = real_input, real_select, real_home
+    t.eq(errors(), {})
+    t.eq(offered, { 'kept', 'New project…' })
     t.eq(vim.uv.fs_realpath(vim.fn.getcwd()), home .. '/projects/kept')
     t.eq(vim.uv.fs_realpath(vim.api.nvim_buf_get_name(0)), home .. '/projects/kept/_index.md')
   end)

@@ -38,7 +38,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 
 | Key | Command | Does |
 | --- | --- | --- |
-| `,ap` | `project` | Start or reopen a project: asks for the name, then `:tcd` into it. A new project gets `_index.md` (after confirming `repo:`) and `changes/<name>/proposal.md`, and opens the proposal. An existing folder keeps its files, gets `_index.md` only when missing, and opens `_index.md`. |
+| `,ap` | `project` | Start or reopen a project: picks from the 5 most recently changed projects or "New project…", which asks for the name; then `:tcd` into it. A new project gets `_index.md` (after confirming `repo:`) and `changes/<name>/proposal.md`, and opens the proposal. An existing folder keeps its files, gets `_index.md` only when missing, and opens `_index.md`. |
 | `,aa` | `pair` | On a task: pair on it step by step. Anywhere else: asks for an optional instruction and sends the paragraph under the cursor (or, in visual mode, the selection) as a `file:Lx-Ly` reference; empty means "act on what it says". Reuses the pinned or last agent in the tab (Claude, then Codex, skipping factory sessions), or starts Claude in the project's `repo:` and pins it. |
 | `,af` | `factory` | A fresh agent in a new split works on its own. From a change file (`proposal.md`, `design.md`, `tasks.md`, …): it works through the whole change, and every open task is marked `START` with `mode: factory`. From any other file: asks for a request. |
 | `,aF` | `factory_ask` | Factory mode, asking for the agent and, for Claude, whether to use ultracode. |

@@ -194,6 +194,43 @@ function M.has_index(root, name)
   return vim.fn.filereadable(vim.fs.joinpath(vim.fs.normalize(root), name, INDEX)) == 1
 end
 
+local function newest_change(dir)
+  local newest = 0
+  for name, kind in vim.fs.dir(dir, { depth = 10 }) do
+    if kind == 'file' then
+      local stat = vim.uv.fs_stat(vim.fs.joinpath(dir, name))
+      if stat and stat.mtime.sec > newest then
+        newest = stat.mtime.sec
+      end
+    end
+  end
+  return newest
+end
+
+function M.recent(root, limit)
+  root = vim.fs.normalize(root)
+  local found = {}
+  if not is_dir(root) then
+    return found
+  end
+  for name, kind in vim.fs.dir(root) do
+    if kind == 'directory' and M.has_index(root, name) then
+      table.insert(found, { name = name, changed = newest_change(vim.fs.joinpath(root, name)) })
+    end
+  end
+  table.sort(found, function(a, b)
+    if a.changed ~= b.changed then
+      return a.changed > b.changed
+    end
+    return a.name < b.name
+  end)
+  local names = {}
+  for i = 1, math.min(limit, #found) do
+    names[i] = found[i].name
+  end
+  return names
+end
+
 function M.changes(project)
   local base = vim.fs.joinpath(project.dir, 'changes')
   local changes = {}
