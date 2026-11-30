@@ -9,6 +9,7 @@ local defaults = {
   vale = true,
   merge = true,
   highlight = true,
+  fold = true,
 }
 
 local config = vim.deepcopy(defaults)
@@ -140,6 +141,36 @@ local function merge_agent_edits()
   end
 end
 
+local function fold_tasks()
+  local fold = require('agent_workflow.fold')
+  local group = vim.api.nvim_create_augroup('agent_workflow_fold', { clear = true })
+  local function attach(bufnr)
+    for _, winid in ipairs(vim.fn.win_findbuf(bufnr)) do
+      local folded = vim.w[winid].agent_workflow_folded or {}
+      if not folded[tostring(bufnr)] then
+        folded[tostring(bufnr)] = true
+        vim.w[winid].agent_workflow_folded = folded
+        fold.attach(bufnr, winid)
+      end
+    end
+  end
+  vim.api.nvim_create_autocmd('BufWinEnter', {
+    group = group,
+    pattern = TASKS_PATTERN,
+    callback = function(args) attach(args.buf) end,
+  })
+  vim.api.nvim_create_autocmd('BufWipeout', {
+    group = group,
+    pattern = TASKS_PATTERN,
+    callback = function(args) fold.detach(args.buf) end,
+  })
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(bufnr) and vim.fn.match(vim.api.nvim_buf_get_name(bufnr), vim.fn.glob2regpat(TASKS_PATTERN)) >= 0 then
+      attach(bufnr)
+    end
+  end
+end
+
 function M.setup(opts)
   config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
   if config.keymaps then
@@ -159,6 +190,9 @@ function M.setup(opts)
   end
   if config.highlight then
     require('agent_workflow.highlight').attach()
+  end
+  if config.fold then
+    fold_tasks()
   end
   return config
 end

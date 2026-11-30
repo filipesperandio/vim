@@ -24,6 +24,7 @@ require('agent_workflow').setup({
   vale = true,          -- lint project markdown with Vale on open and save
   merge = true,         -- merge agent changes into unsaved edits of project files
   highlight = true,     -- light up agent questions and your replies
+  fold = true,          -- fold each task in tasks.md, DONE tasks closed
 })
 ```
 
@@ -82,6 +83,8 @@ projects/<project>/
 - Status word after the checkbox: `START` (flagged to begin), `IN_PROGRESS` (agent working), `PENDING` (waiting on you), `DONE`. No word means not started. A ticked box goes with `DONE`.
 - The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `target` (tmux pane or Rex block), `agent`, `session` (agent session id) and `worktree` (relative to the `tasks.md` folder, or absolute). The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, and the hook records `session`. Unknown keys are kept.
 - The agent writes the `Result:` line.
+
+Each task with lines under it (meta, `Result:`, notes) is a fold; the task line stays visible. DONE tasks open folded. Use the usual keys: `za` toggles a task, `zM` folds all, `zR` opens all.
 
 ## Notes
 

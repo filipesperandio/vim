@@ -1,0 +1,51 @@
+local t = require('harness')
+local fold = require('agent_workflow.fold')
+
+local LINES = {
+  '# Tasks',
+  '',
+  '- [ ] IN_PROGRESS Build',
+  '  mode: factory · target: %1',
+  '  Result: half done',
+  '',
+  '- [x] DONE Ship',
+  '  Result: shipped',
+  '  claude-12 >>> anything else?',
+  '',
+  '- [ ] Bare',
+}
+
+local function open_tasks(lines)
+  vim.cmd('silent! %bwipeout!')
+  local dir = vim.fs.normalize(vim.uv.fs_realpath(t.tmpdir()))
+  local path = dir .. '/p/changes/p/tasks.md'
+  vim.fn.mkdir(vim.fs.dirname(path), 'p')
+  vim.fn.writefile(lines, path)
+  vim.cmd.edit(vim.fn.fnameescape(path))
+  return path
+end
+
+t.describe('fold.levels', function()
+  t.it('makes each task with child lines one fold that starts at the task line', function()
+    t.eq(fold.levels(LINES), { '0', '0', '>1', '1', '1', '0', '>1', '1', '1', '0', '0' })
+  end)
+end)
+
+t.describe('fold.attach', function()
+  t.it('folds tasks.md by task with DONE tasks closed', function()
+    open_tasks(LINES)
+    fold.attach(vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win())
+    t.eq(vim.wo.foldmethod, 'expr')
+    t.eq(vim.fn.foldclosed(3), -1)
+    t.eq(vim.fn.foldclosed(8), 7)
+    t.eq(vim.fn.foldclosedend(7), 9)
+    t.eq(vim.fn.foldlevel(11), 0)
+  end)
+
+  t.it('follows edits to the file', function()
+    open_tasks(LINES)
+    fold.attach(vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win())
+    vim.api.nvim_buf_set_lines(0, 10, 11, false, { '- [ ] Bare', '  Result: now with a child' })
+    t.eq(vim.fn.foldlevel(12), 1)
+  end)
+end)
