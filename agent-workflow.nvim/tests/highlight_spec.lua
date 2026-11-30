@@ -27,12 +27,14 @@ local function buffer(lines, commentstring)
 end
 
 t.describe('highlight.refresh', function()
-  t.it('marks agent questions and their prompt, not my notes', function()
-    local bufnr = buffer({ 'intro', '# claude-12 > Keep retries?', '>> mine', '<< legacy' }, '# %s')
+  t.it('marks agent questions and my replies in their own colors', function()
+    local bufnr = buffer({ 'intro', '# claude-12 >>> Keep retries?', '# >> mine', '<< legacy' }, '# %s')
     highlight.refresh(bufnr)
     t.eq(marks(bufnr), {
       { row = 1, col = 0, line_hl = 'AgentWorkflowQuestion', sign = '?' },
-      { row = 1, col = 2, end_col = 13, hl = 'AgentWorkflowPrompt' },
+      { row = 1, col = 2, end_col = 15, hl = 'AgentWorkflowPrompt' },
+      { row = 2, col = 0, line_hl = 'AgentWorkflowReply', sign = '>' },
+      { row = 2, col = 2, end_col = 4, hl = 'AgentWorkflowReplyPrompt' },
       { row = 3, col = 0, line_hl = 'AgentWorkflowQuestion', sign = '?' },
       { row = 3, col = 0, end_col = 2, hl = 'AgentWorkflowPrompt' },
     })
@@ -49,7 +51,7 @@ t.describe('highlight.refresh', function()
   t.it('follows edits once attached', function()
     local bufnr = buffer({ 'text' })
     highlight.attach()
-    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { 'codex-4620f4 > Which branch?' })
+    vim.api.nvim_buf_set_lines(bufnr, 0, -1, false, { 'codex-4620f4 >>> Which branch?' })
     vim.api.nvim_exec_autocmds('TextChanged', { buffer = bufnr })
     t.eq(#marks(bufnr), 2)
   end)

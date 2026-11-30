@@ -3,7 +3,7 @@ local M = {}
 local FALLBACK_LEADERS = { '<!--', '/*', '//', '--', '#', '"', ';', '*' }
 local KINDS = { ['>>'] = 'mine', ['<<'] = 'agent' }
 local PLAIN_FILETYPES = { markdown = true, text = true, [''] = true }
-local SEARCH = [[^\s*(\S{1,4}\s*)?(>>|<<|[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+ >)( |$)]]
+local SEARCH = [[^\s*(\S{1,4}\s*)?(>>|<<|[A-Za-z][A-Za-z0-9]*-[A-Za-z0-9]+ >(>>)?)( |$)]]
 
 local function split_commentstring(commentstring)
   local left, right = (commentstring or ''):match('^(.-)%%s(.-)$')
@@ -23,15 +23,17 @@ local function ends_marker(line, after)
   return char == ' ' or char == ''
 end
 
--- `>>` is the user, `<<` an agent without an id, `claude-12 >` an agent with one.
+-- `>>` is the user and `claude-12 >>>` an agent; `claude-12 >` and `<<` are older agent forms.
 local function marker_at(line, start)
   local marker = line:sub(start, start + 1)
   if KINDS[marker] and ends_marker(line, start + 2) then
     return marker
   end
-  local id, after = line:match('^([%a][%w]*%-[%w]+) >()', start)
-  if id and ends_marker(line, after) then
-    return id .. ' >', id
+  for _, prompt in ipairs({ ' >>>', ' >' }) do
+    local id, after = line:match('^([%a][%w]*%-[%w]+)' .. prompt .. '()', start)
+    if id and ends_marker(line, after) then
+      return id .. prompt, id
+    end
   end
   return nil
 end

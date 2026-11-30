@@ -33,7 +33,7 @@ The user drives agents from markdown files in Neovim instead of a chat. The file
 Read the reference for the part you touch:
 
 - Task lines, statuses and the meta line: [references/tasks.md](references/tasks.md)
-- `>>` notes and `<id> >` questions: [references/notes.md](references/notes.md)
+- `>>` notes and `<id> >>>` questions: [references/notes.md](references/notes.md)
 - Tours: [references/tour.md](references/tour.md)
 - Pair mode, when the user guides each step: [references/pair.md](references/pair.md)
 - Factory mode, when the agent works on its own: [references/factory.md](references/factory.md)
@@ -51,7 +51,7 @@ Use this when the user points at a folder that holds ideas in no fixed shape: a 
 
 1. **Read everything first.** List every file and read it. Note what each holds: goals, technical details, decisions, open questions, task lists, links.
 2. **Find the changes.** A change is one piece of work that ships on its own. Most folders hold one. Name each change in kebab case after what it delivers. Work that is already shipped belongs in `specs/`, not in a change.
-3. **Write `_index.md`** from the template. Set `repo:` to the repo the code changes go into (from links, paths or the user; ask with an `<id> >` question if unclear) and `branches:` to known branches. Add a short summary and relative links to each change and to any file kept at the root.
+3. **Write `_index.md`** from the template. Set `repo:` to the repo the code changes go into (from links, paths or the user; ask with an `<id> >>>` question if unclear) and `branches:` to known branches. Add a short summary and relative links to each change and to any file kept at the root.
 4. **Write each change folder:**
    - `proposal.md`: why and what, from the problem statements and goals. Keep the user's own words where they work.
    - `design.md`: technical content (approach, components, trade-offs, findings). Leave it out when there is none yet.
@@ -60,8 +60,8 @@ Use this when the user points at a folder that holds ideas in no fixed shape: a 
    - `corrections.md`: only when the source records corrections to an agent.
 5. **Keep the review documents.** A tech brief stays at the root as `tech-brief.md`; it is the team-review document, not a working file. Link it from `_index.md`.
 6. **Never lose content.** Move a source file into the new structure only when every part of it is placed; otherwise keep it and link it from `_index.md`. In a git folder, use `git mv` so history follows. Do not delete anything the user wrote.
-7. **Ask in the files.** Where the source is ambiguous or contradicts itself, write an `<id> >` question at that spot instead of guessing.
-8. **Report in `_index.md`.** End with a short list of what moved where and which `<id> >` questions are open. In chat, give only the path.
+7. **Ask in the files.** Where the source is ambiguous or contradicts itself, write an `<id> >>>` question at that spot instead of guessing.
+8. **Report in `_index.md`.** End with a short list of what moved where and which `<id> >>>` questions are open. In chat, give only the path.
 
 When a file or folder already exists, use it: fill in what is missing and never fail or overwrite because something is already there.
 

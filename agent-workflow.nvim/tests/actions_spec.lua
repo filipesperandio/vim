@@ -240,7 +240,7 @@ t.describe('actions', function()
   t.it('sends a reply under an agent question to that agent', function()
     adapter.agents = { claude('%12'), claude('%1') }
     local file = real_tmpdir() .. '/app.rb'
-    write(file, { 'def a', '  # claude-12 > Keep three retries?', '  # >> yes', 'end' })
+    write(file, { 'def a', '  # claude-12 >>> Keep three retries?', '  # >> yes', 'end' })
     edit(file, 3)
     actions.resolve()
     t.eq(adapter.sent[1].target, '%12')
@@ -250,7 +250,7 @@ t.describe('actions', function()
   t.it('sends the agent question itself to that agent', function()
     adapter.agents = { claude('%12'), claude('%1') }
     local file = real_tmpdir() .. '/notes.md'
-    write(file, { 'claude-12 > Which queue?' })
+    write(file, { 'claude-12 >>> Which queue?' })
     edit(file, 1)
     actions.resolve()
     t.eq(adapter.sent[1].target, '%12')

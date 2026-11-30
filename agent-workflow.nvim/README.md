@@ -23,7 +23,7 @@ require('agent_workflow').setup({
   statusline = false,   -- add the task counts to 'statusline'
   vale = true,          -- lint project markdown with Vale on open and save
   merge = true,         -- merge agent changes into unsaved edits of project files
-  highlight = true,     -- light up agent questions in every buffer
+  highlight = true,     -- light up agent questions and your replies
 })
 ```
 
@@ -85,16 +85,16 @@ projects/<project>/
 
 ## Notes
 
-`>> text` is your note. An agent asks like a shell prompt, `<id> > text`, where the id is the agent and its pane (`claude-12` for tmux pane `%12`, or the last 6 characters of a Rex block). Each sits on its own line; in code, inside a comment:
+`>> text` is your note. An agent asks like a loud shell prompt, `<id> >>> text`, where the id is the agent and its pane (`claude-12` for tmux pane `%12`, or the last 6 characters of a Rex block). Each sits on its own line; in code, inside a comment:
 
 ```ruby
-# claude-12 > Keep three retries?
+# claude-12 >>> Keep three retries?
 # >> yes, the API flakes
 ```
 
-`,ar` on an agent question, or on your `>>` reply right under one, sends it to the agent that asked; if that agent is gone it goes to the pair agent with a warning. Other notes go to the pair agent. `<< text` from older files still counts as an agent question without an id.
+`,ar` on an agent question, or on your `>>` reply right under one, sends it to the agent that asked; if that agent is gone it goes to the pair agent with a warning. Other notes go to the pair agent. Search `>>>` to jump between agent questions. The older `<id> > text` and `<< text` still count as agent questions.
 
-Agent questions stand out in every buffer: the line gets an amber background, a `?` in the sign column, and the `claude-12 >` prompt a bold badge. Override the colors with the `AgentWorkflowQuestion`, `AgentWorkflowPrompt` and `AgentWorkflowSign` highlight groups.
+Notes stand out in every buffer. An agent question gets an amber line, a `?` sign and a bold `claude-12 >>>` badge; your `>>` reply gets a teal line, a `>` sign and a teal badge. Override the colors with the `AgentWorkflowQuestion`, `AgentWorkflowPrompt`, `AgentWorkflowSign` and the matching `AgentWorkflowReply*` highlight groups.
 
 A note applies where it sits. The agent resolves it by editing the files (and `decisions.md` or `corrections.md` when it applies), then deletes the note. `,ar` and `,aR` save the buffer before sending.
 
