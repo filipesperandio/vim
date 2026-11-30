@@ -63,8 +63,10 @@ projects/<project>/
   _index.md            frontmatter: repo:, branches:
   specs/
   changes/<change>/
-    proposal.md  design.md  tasks.md  decisions.md  corrections.md
+    proposal.md  design.md  tasks.md  decisions.md  corrections.md  sessions.md
 ```
+
+`sessions.md` is the session log: each agent keeps one short entry (date, mode, its id, its session id; what it did, what is left, what it learned) and reads the last few when it starts. Transcripts stay where Claude and Codex keep them; the session id points to them.
 
 `,ap` uses the first `projects` folder found walking up from Neovim's directory to `$HOME`, else `$HOME/projects` (created and `git init`-ed when missing). `repo:` is written with `~` and omitted when the `projects` folder is inside that repo.
 

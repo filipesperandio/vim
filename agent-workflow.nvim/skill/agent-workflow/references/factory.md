@@ -2,7 +2,7 @@
 
 The user is not watching. Work on your own until everything is done or you are blocked; do not wait for the user. Factory mode starts in one of two ways:
 
-- **A change**: work through the whole change folder. Read `proposal.md`, `design.md` and `tasks.md`. If `tasks.md` is missing, write it first from the proposal and design. Then take the open tasks in order (independent ones may run in parallel). Move on after each task unless a later task depends on one that is blocked.
+- **A change**: work through the whole change folder. Read `proposal.md`, `design.md`, `tasks.md` and the last few entries of `sessions.md`. If `tasks.md` is missing, write it first from the proposal and design. Then take the open tasks in order (independent ones may run in parallel). Move on after each task unless a later task depends on one that is blocked.
 - **A request**: do what it asks. When it belongs to a project, record it as a task in the most relevant change's `tasks.md` (or a new change) so the result has a place to live.
 
 ## Branches and commits
@@ -25,4 +25,4 @@ For each task:
    - `DONE`, the box ticked, a `Result:` line, a tour, and `pr: <url>` in the meta line when the task's work is in a PR;
    - `PENDING`, a `Result:` line saying what you need, and `<id> > question` notes where the questions apply (see [notes](notes.md)).
 
-Record decisions in the change's `decisions.md`. Never report back in chat; the files are the report.
+After each task ends, and before you stop, update your entry in the change's `sessions.md` (see [sessions](sessions.md)). Record decisions in the change's `decisions.md`. Never report back in chat; the files are the report.

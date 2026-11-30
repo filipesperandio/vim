@@ -19,6 +19,7 @@ The user drives agents from markdown files in Neovim instead of a chat. The file
     tasks.md           small steps with status
     decisions.md       decision, reason, rejected options
     corrections.md     "don't do X, do Y" and why
+    sessions.md        one short entry per agent session
   tech-brief.md        only when the user asks; a proposal for team review
 ```
 
@@ -36,6 +37,7 @@ Read the reference for the part you touch:
 - Tours: [references/tour.md](references/tour.md)
 - Pair mode, when the user guides each step: [references/pair.md](references/pair.md)
 - Factory mode, when the agent works on its own: [references/factory.md](references/factory.md)
+- The session log, read at the start and kept up to date: [references/sessions.md](references/sessions.md)
 
 Templates for new files are in [templates/](templates/) (`{{name}}` and `{{repo}}` are placeholders).
 
