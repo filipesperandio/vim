@@ -106,11 +106,14 @@ return {
     'saghen/blink.cmp',
     version = '1.*', -- release version pulls the prebuilt fuzzy-matcher binary
     opts = {
+      -- Off in markdown, where minuet's prose suggestions do the work
+      enabled = function() return vim.bo.filetype ~= 'markdown' end,
       sources = { default = { 'lsp', 'path', 'buffer' } },
     },
   },
 
-  -- AI ghost text from a local Ollama model (qwen2.5-coder:1.5b), no API cost.
+  -- AI ghost text from local Ollama models, no API cost: qwen2.5-coder:1.5b
+  -- fills in code; qwen2.5:3b writes prose in markdown (switched per buffer).
   -- Tab accepts the whole suggestion, <A-a> one line, <A-w> one word,
   -- <A-]>/<A-[> cycle or trigger, <A-e> dismisses.
   {
@@ -121,6 +124,7 @@ return {
         provider = 'openai_fim_compatible',
         n_completions = 1,
         context_window = 1024,
+        request_timeout = 5, -- the prose model can take ~3s on its first request
         virtualtext = {
           auto_trigger_ft = { '*' },
           keymap = {
@@ -139,7 +143,21 @@ return {
             model = 'qwen2.5-coder:1.5b',
             optional = { max_tokens = 56, top_p = 0.9 },
           },
+          openai_compatible = {
+            api_key = 'TERM',
+            name = 'Ollama',
+            end_point = 'http://localhost:11434/v1/chat/completions',
+            model = 'qwen2.5:3b',
+            optional = { max_tokens = 120, top_p = 0.9 },
+          },
         },
+      })
+      -- minuet has one global config, so point it at the buffer's model on entry
+      local prose_filetypes = { markdown = true }
+      vim.api.nvim_create_autocmd({ 'BufEnter', 'FileType' }, {
+        callback = function()
+          require('minuet').config.provider = prose_filetypes[vim.bo.filetype] and 'openai_compatible' or 'openai_fim_compatible'
+        end,
       })
       -- After shared/functions.vim maps <Tab> to Tab_Or_Complete.
       vim.api.nvim_create_autocmd('VimEnter', {
