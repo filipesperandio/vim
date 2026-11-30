@@ -286,7 +286,7 @@ update_buffer(bufnr, task_line, changes) -> Task      -- (effect) rewrites only 
 parse(lines, path, commentstring) -> Note[]
 at(bufnr, lnum) -> Note | nil
 note_line(indent, commentstring) -> line, col         -- e.g. ('  ', '# %s') -> '  # >> ', 8 (cursor col after the marker)
-open(bufnr, winid) -> lnum                            -- (effect) inserts note_line above the cursor with the cursor line's indent, starts insert
+open(bufnr, winid) -> lnum                            -- (effect) inserts note_line below the cursor with the cursor line's indent, starts insert
 collect(dirs, runner) -> Note[]                       -- rg --vimgrep over dirs (respects .gitignore), each hit re-checked with parse
 to_quickfix(notes) -> item[]                          -- text = marker .. ' ' .. text
 ```

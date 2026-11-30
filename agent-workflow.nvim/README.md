@@ -42,7 +42,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,aa` | `pair` | On a task: pair on it step by step. Anywhere else: asks for an optional instruction and sends the paragraph under the cursor (or, in visual mode, the selection) as a `file:Lx-Ly` reference; empty means "act on what it says". Reuses the pinned or last agent in the tab (Claude, then Codex, skipping factory sessions), or starts Claude in the project's `repo:` and pins it. |
 | `,af` | `factory` | A fresh agent in a new split works on its own. From a change file (`proposal.md`, `design.md`, `tasks.md`, …): it works through the whole change, and every open task is marked `START` with `mode: factory`. From any other file: asks for a request. |
 | `,aF` | `factory_ask` | Factory mode, asking for the agent and, for Claude, whether to use ultracode. |
-| `,an` | `note` | Open a `>> ` line above the cursor in insert mode (inside a comment in code). |
+| `,an` | `note` | Open a `>> ` line below the cursor in insert mode (inside a comment in code). |
 | `,ar` | `resolve` | Send the note under the cursor to the pair agent. |
 | `,aR` | `resolve_file` | Send every note in the file to the pair agent. |
 | `,aq` | `notes` | `>>` notes and agent questions in the project and its `repo:` into quickfix. |

@@ -114,12 +114,13 @@ function M.open(bufnr, winid)
   local current = vim.api.nvim_buf_get_lines(bufnr, lnum - 1, lnum, false)[1] or ''
   local commentstring = PLAIN_FILETYPES[vim.bo[bufnr].filetype] and '' or vim.bo[bufnr].commentstring
   local line, col = M.note_line(current:match('^%s*'), commentstring)
-  vim.api.nvim_buf_set_lines(bufnr, lnum - 1, lnum - 1, false, { line })
-  vim.api.nvim_win_set_cursor(winid, { lnum, col - 1 })
+  local below = lnum + 1
+  vim.api.nvim_buf_set_lines(bufnr, lnum, lnum, false, { line })
+  vim.api.nvim_win_set_cursor(winid, { below, col - 1 })
   vim.api.nvim_win_call(winid, function()
     vim.cmd(col > #line and 'startinsert!' or 'startinsert')
   end)
-  return lnum
+  return below
 end
 
 local function unique_dirs(dirs)
