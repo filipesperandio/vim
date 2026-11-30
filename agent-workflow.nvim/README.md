@@ -23,6 +23,7 @@ require('agent_workflow').setup({
   statusline = false,   -- add the task counts to 'statusline'
   vale = true,          -- lint project markdown with Vale on open and save
   merge = true,         -- merge agent changes into unsaved edits of project files
+  highlight = true,     -- light up agent questions in every buffer
 })
 ```
 
@@ -92,6 +93,8 @@ projects/<project>/
 ```
 
 `,ar` on an agent question, or on your `>>` reply right under one, sends it to the agent that asked; if that agent is gone it goes to the pair agent with a warning. Other notes go to the pair agent. `<< text` from older files still counts as an agent question without an id.
+
+Agent questions stand out in every buffer: the line gets an amber background, a `?` in the sign column, and the `claude-12 >` prompt a bold badge. Override the colors with the `AgentWorkflowQuestion`, `AgentWorkflowPrompt` and `AgentWorkflowSign` highlight groups.
 
 A note applies where it sits. The agent resolves it by editing the files (and `decisions.md` or `corrections.md` when it applies), then deletes the note. `,ar` and `,aR` save the buffer before sending.
 

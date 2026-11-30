@@ -8,6 +8,7 @@ local defaults = {
   statusline = false,
   vale = true,
   merge = true,
+  highlight = true,
 }
 
 local config = vim.deepcopy(defaults)
@@ -155,6 +156,9 @@ function M.setup(opts)
   end
   if config.merge then
     merge_agent_edits()
+  end
+  if config.highlight then
+    require('agent_workflow.highlight').attach()
   end
   return config
 end
