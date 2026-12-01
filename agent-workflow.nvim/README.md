@@ -92,6 +92,13 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,al` | `lint` | Lint the current project markdown file with Vale now (it also runs on open and save). |
 | `,aP` | `pin [target]` | Pin the agent for this tab: the given pane or block id, or pick one from a list. |
 
+In factory mode the agent follows the repo's own git setup, checked in this order:
+
+- **Worktrees:** if the repo has a worktree skill (such as `worktree-stack`), the agent uses it instead of plain `git worktree`, so the repo's own setup (ports, databases, env files) comes with it.
+- **Graphite:** with a `graphite-workflow` skill, it builds a stack of branches and opens a draft PR as each task is done, linking back to the task.
+- **Repo instructions:** otherwise it follows `AGENTS.md` or `CLAUDE.md`, whether that means one PR for the change or commits straight to main.
+- **No guidance:** one worktree and one branch for the change, small commits, pushed to the remote.
+
 Every prompt starts with `/agent-workflow` (Claude) or `$agent-workflow` (Codex) so the agent loads the skill first. The pair, factory and resolve keys work only inside tmux or Rex. When tmux runs inside Rex, the tmux window wins. A newly started agent gets its first prompt on the command line; a running one gets it typed in.
 
 Each command that starts an agent or sends it a prompt confirms with a green note in the command line, such as `agent_workflow: sent to claude-12`, that clears after 5 seconds (highlight group `AgentWorkflowOk`).
