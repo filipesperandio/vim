@@ -114,9 +114,35 @@ projects/<project>/
   Result: Retries three times with backoff.
 ```
 
-- Status word after the checkbox: `START` (flagged to begin), `IN_PROGRESS` (agent working), `PENDING` (waiting on you), `DONE`. No word means not started. A ticked box goes with `DONE`.
-- The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `target` (tmux pane or Rex block), `agent`, `session` (agent session id) and `worktree` (relative to the `tasks.md` folder, or absolute). The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, and the hook records `session`. Unknown keys are kept.
+### Statuses
+
+The word after the checkbox is the task's status. It is how you and the agent hand work back and forth, so check it first.
+
+| Status | Means | Set by | Your move |
+| --- | --- | --- | --- |
+| *(none)* | Not started | you, when you write the task | `,aa` to pair on it, or `,af` on the change |
+| `START` | Flagged to begin | `,af` (or you, by hand) | wait for the agent to pick it up |
+| `IN_PROGRESS` | The agent is working | the agent | watch, or keep editing; edits merge |
+| `PENDING` | **Waiting on you** | the agent, with a `claude-12 >>>` question | answer with `,an` and `,ar`; `,as` lists these first |
+| `DONE` | Finished, box ticked `[x]` | the agent, with a `Result:` line | review with `,at`; the task folds closed |
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> START: ",af"
+    [*] --> IN_PROGRESS: ",aa"
+    START --> IN_PROGRESS: agent picks it up
+    IN_PROGRESS --> PENDING: agent asks
+    PENDING --> IN_PROGRESS: you answer
+    IN_PROGRESS --> DONE: agent finishes
+```
+
+### Meta and result lines
+
+- The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `session` (agent session id), `worktree` (relative to the `tasks.md` folder, or absolute), `branch`, `pr`, `target` (tmux pane or Rex block) and `agent`. The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, `branch` and `pr`, and the hook records `session`. Unknown keys are kept.
 - The agent writes the `Result:` line.
+
+### Folding
 
 Each task with lines under it (meta, `Result:`, notes) is a fold; the task line stays visible. DONE tasks open folded. Use the usual keys: `za` toggles a task, `zM` folds all, `zR` opens all.
 
