@@ -82,6 +82,7 @@ return {
   -- gri implementation, K hover, [d ]d diagnostics, <C-w>d diagnostic float
   {
     'neovim/nvim-lspconfig',
+    enabled = false, -- off to keep nvim minimal; set true to bring it back
     dependencies = { 'saghen/blink.cmp' },
     lazy = false, -- keys below would otherwise defer loading (and LSP startup) until first press
     keys = {
@@ -104,6 +105,7 @@ return {
   -- Tab is minuet's (below), falling back to Tab_Or_Complete.
   {
     'saghen/blink.cmp',
+    enabled = false, -- off to keep nvim minimal; set true to bring it back
     version = '1.*', -- release version pulls the prebuilt fuzzy-matcher binary
     opts = {
       -- Off in markdown, where minuet's prose suggestions do the work
@@ -118,6 +120,7 @@ return {
   -- <A-]>/<A-[> cycle or trigger, <A-e> dismisses.
   {
     'milanglacier/minuet-ai.nvim',
+    enabled = false, -- off to keep nvim minimal; set true to bring it back
     dependencies = { 'nvim-lua/plenary.nvim' },
     config = function()
       require('minuet').setup({
@@ -199,5 +202,5 @@ return {
   },
 
   -- Agent workflow: tasks, notes and agents driven from project files (,a keys)
-  { dir = '~/.vim/agent-workflow.nvim', config = function() require('agent_workflow').setup({ statusline = true }) end },
+  { dir = '~/.vim/agent-workflow.nvim', config = function() require('agent_workflow').setup({ statusline = true, vale = false }) end },
 }
