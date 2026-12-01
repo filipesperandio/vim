@@ -2,6 +2,8 @@
 
 Drive coding agents (Claude Code, Codex) from project files in Neovim. Tasks, notes and tours live in markdown; every action is a key under `,a` and a `:AgentWorkflow` subcommand. Agents run in the tmux window or Rex tab next to Neovim.
 
+It cuts out the chat. Instead of a back-and-forth in the agent's window, the agent writes back into your files only what matters: a `Result:` on the task when it is done, or a `claude-12 >>>` question where it needs you to act.
+
 Thanks to Erick Pintor for [efactory](https://github.com/erickpintor/efactory), which inspired this plugin.
 
 Module contracts are in [INTERFACES.md](INTERFACES.md).
