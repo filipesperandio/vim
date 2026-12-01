@@ -8,7 +8,8 @@
 "   visual ,cb  ->  the selected text itself
 "   normal ,cf  ->  @path
 "
-" Target pane: last Claude-looking pane in the current window, or pin one
+" Target pane: last Claude-looking pane in the current window, else the last
+" Codex pane, or pin one
 " with :ClaudePane {n} (:ClaudePane shows the target, :ClaudePane auto
 " re-enables autodetection).
 
@@ -20,11 +21,19 @@ function! ClaudePane()
     throw 'Not inside tmux'
   endif
   let panes = systemlist("tmux list-panes -F '#{pane_index} #{pane_current_command}'")
-  let claude_panes = filter(panes, {_, p -> p =~# '^\d\+ \(claude\|\d\+\.\d\+\.\d\+\)$'})
-  if empty(claude_panes)
-    throw 'No Claude pane found in this window; pin one with :ClaudePane {n}'
+  let target = s:LastPaneRunning(panes, '\(claude\|\d\+\.\d\+\.\d\+\)')
+  if empty(target)
+    let target = s:LastPaneRunning(panes, 'codex')
   endif
-  return split(claude_panes[-1])[0]
+  if empty(target)
+    throw 'No Claude or Codex pane found in this window; pin one with :ClaudePane {n}'
+  endif
+  return target
+endfunction
+
+function! s:LastPaneRunning(panes, command)
+  let matches = filter(copy(a:panes), {_, p -> p =~# '^\d\+ ' . a:command . '$'})
+  return empty(matches) ? '' : split(matches[-1])[0]
 endfunction
 
 function! SendToClaude(text)
