@@ -58,6 +58,8 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 
 Every prompt starts with `/agent-workflow` (Claude) or `$agent-workflow` (Codex) so the agent loads the skill first. The pair, factory and resolve keys work only inside tmux or Rex. When tmux runs inside Rex, the tmux window wins. A newly started agent gets its first prompt on the command line; a running one gets it typed in.
 
+Each command that starts an agent or sends it a prompt confirms with a green note in the command line, such as `agent_workflow: sent to claude-12`, that clears after 5 seconds (highlight group `AgentWorkflowOk`).
+
 ## Project folder
 
 ```

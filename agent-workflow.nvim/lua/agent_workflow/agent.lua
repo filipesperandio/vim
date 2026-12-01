@@ -76,6 +76,7 @@ function M.spawn(adapter, opts)
     env = { AGENT_WORKFLOW_NVIM = vim.v.servername },
   })
   agent.kind = agent.kind or kind
+  require('agent_workflow.feedback').ok('agent_workflow: started ' .. M.label(agent))
   return agent
 end
 
@@ -164,8 +165,13 @@ function M.by_question_id(adapter, id)
   return nil
 end
 
+function M.label(agent)
+  return string.format('%s-%s', agent.kind or 'agent', M.short_id(agent.id))
+end
+
 function M.send(adapter, agent, text)
   adapter.send(agent.id, text, { submit = true })
+  require('agent_workflow.feedback').ok('agent_workflow: sent to ' .. M.label(agent))
 end
 
 return M
