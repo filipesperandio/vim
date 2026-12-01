@@ -2,27 +2,27 @@
 
 Drive coding agents (Claude Code, Codex) from project files in Neovim. Tasks, notes and tours live in markdown; every action is a key under `,a` and a `:AgentWorkflow` subcommand. Agents run in the tmux window or Rex tab next to Neovim.
 
-Requires Neovim 0.12, and tmux or Rex for anything that talks to an agent. `rg` is used for `,aq` when present. Module contracts are in [INTERFACES.md](INTERFACES.md).
+Module contracts are in [INTERFACES.md](INTERFACES.md).
 
 ## Workflow
 
 ```mermaid
 flowchart TD
-    start([",ap: start or reopen a project"]) --> write["Write proposal.md, design.md and tasks.md<br/>(ask the agent with ,aa to draft them)"]
+    start(["#quot;,ap#quot;: start or reopen a project"]) --> write["Write proposal.md, design.md and tasks.md<br/>(ask the agent with #quot;,aa#quot; to draft them)"]
     write --> mode{"How should the agent work?"}
-    mode -->|"step by step with you"| pair[",aa on a task: pair mode"]
-    mode -->|"on its own"| factory[",af on a change file: factory mode<br/>open tasks become START"]
+    mode -->|"step by step with you"| pair["#quot;,aa#quot; on a task: pair mode"]
+    mode -->|"on its own"| factory["#quot;,af#quot; on a change file: factory mode<br/>open tasks become START"]
     pair --> work["Agent works: IN_PROGRESS<br/>edits merge into your open buffers"]
     factory --> work
     work --> needs{"Agent needs you?"}
     needs -->|yes| ask["Task goes PENDING<br/>agent writes claude-12 >>> question"]
-    ask --> find["Notice in Neovim: ,aj jumps to the agent<br/>search />>> or ,aq to find questions"]
-    find --> reply[",an: reply with a >> line under the question<br/>,ar sends it to the agent that asked"]
+    ask --> find["Notice in Neovim: #quot;,aj#quot; jumps to the agent<br/>search />>> or #quot;,aq#quot; to find questions"]
+    find --> reply["#quot;,an#quot;: reply with a >> line under the question<br/>#quot;,ar#quot; sends it to the agent that asked"]
     reply --> work
     needs -->|no| done["Task DONE: Result line, tour, draft PR<br/>sessions.md updated"]
-    done --> review[",at walks the tour in quickfix<br/>,as lists what is still open"]
+    done --> review["#quot;,at#quot; walks the tour in quickfix<br/>#quot;,as#quot; lists what is still open"]
     review --> more{"Changes wanted?"}
-    more -->|yes| note[",an: >> note where it applies<br/>,ar or ,aR sends it"]
+    more -->|yes| note["#quot;,an#quot;: >> note where it applies<br/>#quot;,ar#quot; or #quot;,aR#quot; sends it"]
     note --> work
     more -->|"no, more tasks"| mode
     more -->|"no, all done"| finish([Merge the PR])
@@ -31,6 +31,12 @@ flowchart TD
 Start a project with `,ap` and describe the change in its files. Hand tasks to an agent in pair mode (`,aa`, you steer each step) or factory mode (`,af`, it works through the change alone). The agent talks back in the files: it asks with `claude-12 >>>` lines and marks the task `PENDING`; you answer with `>>` lines and `,ar`. Finished tasks get a `Result:` line, a tour to review with `,at`, and in factory mode a draft PR. To come back days later, reopen the project with `,ap`; `,ao` resumes a task's agent session.
 
 ## Install
+
+Requires:
+
+- Neovim 0.12.
+- tmux or Rex, for anything that talks to an agent.
+- `rg` (optional), used by `,aq` when present.
 
 lazy.nvim:
 
