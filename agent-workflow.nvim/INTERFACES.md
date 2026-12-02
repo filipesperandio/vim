@@ -32,8 +32,8 @@ Parsed from a `tasks.md` line and its indented children.
   checked = false,           -- "[x]" or "[X]"
   status = 'IN_PROGRESS',    -- 'START' | 'IN_PROGRESS' | 'PENDING' | 'DONE' | nil (not started)
   title = 'Add retry to webhook sender',
-  meta = { mode = 'factory', session = '3f2a9c1e', worktree = '../core-webhook-retry', target = '%12', agent = 'claude' },
-  meta_keys = { 'mode', 'session', 'worktree', 'target', 'agent' },  -- order as written
+  meta = { pr = '#8623', mode = 'factory', worktree = '../core-webhook-retry', target = '%12', agent = 'claude', session = '3f2a9c1e' },
+  meta_keys = { 'pr', 'mode', 'worktree', 'target', 'agent', 'session' },  -- order as written
   meta_line = 13,            -- nil when absent
   result = 'Retries three times with backoff.',  -- nil when absent
   result_line = 14,          -- nil when absent
