@@ -31,6 +31,33 @@ t.describe('fold.levels', function()
   end)
 end)
 
+t.describe('fold.levels with spaced content', function()
+  t.it('keeps an indented note block after an empty line inside the task fold', function()
+    t.eq(fold.levels({
+      '- [ ] PENDING Build',
+      '  Result: waiting',
+      '',
+      '  >> keep three retries?',
+      '  claude-12 >>> yes',
+      '',
+      '- [ ] Next',
+    }), { '>1', '1', '1', '1', '1', '0', '0' })
+  end)
+
+  t.it('folds a tour from its heading to the next task or heading', function()
+    t.eq(fold.levels({
+      '- [ ] Build',
+      '',
+      '## Tour: Build',
+      '',
+      '1. [a.rb:3](a.rb#L3)',
+      '   one',
+      '',
+      '## Notes',
+    }), { '0', '0', '>1', '1', '1', '1', '0', '0' })
+  end)
+end)
+
 t.describe('fold.attach', function()
   t.it('folds tasks.md by task with DONE tasks closed', function()
     open_tasks(LINES)
@@ -40,6 +67,13 @@ t.describe('fold.attach', function()
     t.eq(vim.fn.foldclosed(8), 7)
     t.eq(vim.fn.foldclosedend(7), 9)
     t.eq(vim.fn.foldlevel(11), 0)
+  end)
+
+  t.it('closes the tour of a DONE task', function()
+    open_tasks({ '- [x] DONE Ship', '', '- [ ] Build', '', '## Tour: Ship', '', '1. [a](a.rb)', '', '## Tour: Build', '', '1. [b](b.rb)' })
+    fold.attach(vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win())
+    t.eq(vim.fn.foldclosed(7), 5)
+    t.eq(vim.fn.foldclosed(11), -1)
   end)
 
   t.it('follows edits to the file', function()

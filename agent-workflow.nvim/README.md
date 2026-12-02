@@ -63,7 +63,7 @@ require('agent_workflow').setup({
   vale = true,          -- lint project markdown with Vale on open and save
   merge = true,         -- merge agent changes into unsaved edits of project files
   highlight = true,     -- light up agent questions and your replies
-  fold = true,          -- fold each task in tasks.md, DONE tasks closed
+  fold = true,          -- fold each task and tour in tasks.md, DONE ones closed
   links = true,         -- gf follows file#L10-L20 links in project markdown
 })
 ```
@@ -159,7 +159,7 @@ stateDiagram-v2
 
 ### Folding
 
-Each task with lines under it (meta, `Result:`, notes) is a fold; the task line stays visible. DONE tasks open folded. Use the usual keys: `za` toggles a task, `zM` folds all, `zR` opens all.
+Each task with lines under it (meta, `Result:`, notes) is a fold; the task line stays visible, and the fold runs past empty lines while the text stays indented under the task. Each `## Tour:` section is a fold too, up to the next heading or task. DONE tasks and their tours open folded. Use the usual keys: `za` toggles a task, `zM` folds all, `zR` opens all.
 
 ## Notes
 
