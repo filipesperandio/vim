@@ -73,6 +73,19 @@ t.describe('tour.parse', function()
     })
   end)
 
+  t.it('reads the note from the line under its link, with empty lines between steps', function()
+    local parsed = tour.parse({
+      '## Tour: Fix',
+      '',
+      '1. [a.rb:3](a.rb#L3)',
+      '   Retry wraps the call',
+      '',
+      '2. [b.rb:9](b.rb#L9)',
+      '   Covers the backoff',
+    }, BASE)
+    t.eq(vim.tbl_map(function(step) return step.text end, parsed[1].steps), { 'Retry wraps the call', 'Covers the backoff' })
+  end)
+
   t.it('returns nothing without tours', function()
     t.eq(tour.parse({ '# Tasks', '- [a](a.md)' }, BASE), {})
   end)

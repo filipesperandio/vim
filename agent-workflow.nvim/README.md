@@ -178,13 +178,16 @@ A note applies where it sits. A note that ends with `?` is a question: the agent
 
 ## Tours
 
-A heading `## Tour: <task title>` under the task, then a list of relative links with a short note each:
+A heading `## Tour: <task title>` under the task, then a list of relative links, each with a short note on the line under it:
 
 ```
 ## Tour: Add retry to webhook sender
 
-1. [sender.rb:42](../../app/sender.rb#L42) Retry wraps the HTTP call
-2. [sender_spec.rb:10](../../spec/sender_spec.rb#L10-L18) Covers the backoff
+1. [sender.rb:42](../../app/sender.rb#L42)
+   Retry wraps the HTTP call
+
+2. [sender_spec.rb:10-18](../../spec/sender_spec.rb#L10-L18)
+   Covers the backoff
 ```
 
 `,at` loads the last tour whose title matches the task under the cursor.
