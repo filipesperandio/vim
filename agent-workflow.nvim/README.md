@@ -154,7 +154,7 @@ stateDiagram-v2
 
 ### Meta and result lines
 
-- The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `session` (agent session id), `worktree` (relative to the `tasks.md` folder, or absolute), `branch`, `pr`, `target` (tmux pane or Rex block) and `agent`. The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, `branch` and `pr`, and the hook records `session`. Unknown keys are kept.
+- The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `session` (agent session id), `worktree` (relative to the `tasks.md` folder, or absolute), `branch`, `pr`, `target` (tmux pane or Rex block) and `agent`. `pr` (`pr: #8623`) always comes first, right under the status. The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, `branch` and `pr`, and the hook records `session`. Unknown keys are kept.
 - The agent writes the `Result:` line.
 
 ### Folding

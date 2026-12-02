@@ -22,7 +22,7 @@ For each task:
 1. Set it to `IN_PROGRESS` and add `worktree: <path>` (and `branch: <name>` when useful) to its meta line, keeping the keys already there.
 2. Do the work, with tests, and commit.
 3. End it with exactly one of:
-   - `DONE`, the box ticked, a `Result:` line, a tour, and `pr: <url>` in the meta line when the task's work is in a PR;
+   - `DONE`, the box ticked, a `Result:` line, a tour, and `pr: #<number>` first on the meta line when the task's work is in a PR;
    - `PENDING`, a `Result:` line saying what you need, and `<id> >>> question` notes where the questions apply (see [notes](notes.md)).
 
 After each task ends, and before you stop, update your entry in the change's `sessions.md` (see [sessions](sessions.md)). Record decisions in the change's `decisions.md`. Never report back in chat; the files are the report.
