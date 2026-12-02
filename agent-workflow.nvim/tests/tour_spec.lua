@@ -86,6 +86,20 @@ t.describe('tour.parse', function()
     t.eq(vim.tbl_map(function(step) return step.text end, parsed[1].steps), { 'Retry wraps the call', 'Covers the backoff' })
   end)
 
+  t.it('skips an intro paragraph before the first step', function()
+    local parsed = tour.parse({
+      '## Tour: Fix',
+      '',
+      'PR #8623, branch `fix`.',
+      '',
+      '1. [a.rb:3](a.rb#L3) one',
+      '',
+      'Closing words end the tour.',
+      '2. [b.rb:9](b.rb#L9) outside',
+    }, BASE)
+    t.eq(vim.tbl_map(function(step) return step.text end, parsed[1].steps), { 'one' })
+  end)
+
   t.it('returns nothing without tours', function()
     t.eq(tour.parse({ '# Tasks', '- [a](a.md)' }, BASE), {})
   end)

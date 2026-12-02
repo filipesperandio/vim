@@ -33,8 +33,9 @@ local function parse_step(item, base_dir)
   return vim.tbl_extend('force', M.link(target, base_dir), { label = label, text = vim.trim(text) })
 end
 
-local function ends_tour(line, item)
-  return line:match('^%s*#') or line:match('^%s*[-*] %[[ xX]%] ') or (not item and line:match('^%S'))
+local function ends_tour(line, item, tour)
+  local paragraph = not item and line:match('^%S')
+  return line:match('^%s*#') or line:match('^%s*[-*] %[[ xX]%] ') or (paragraph and #tour.steps > 0)
 end
 
 function M.parse(lines, base_dir)
@@ -45,7 +46,7 @@ function M.parse(lines, base_dir)
     if title and title ~= '' then
       current, step = { title = title, line = lnum, steps = {} }, nil
       table.insert(tours, current)
-    elseif current and ends_tour(line, item) then
+    elseif current and ends_tour(line, item, current) then
       current, step = nil, nil
     elseif current and item then
       step = parse_step(item, base_dir)
