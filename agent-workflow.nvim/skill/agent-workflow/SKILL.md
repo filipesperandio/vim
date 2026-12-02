@@ -26,6 +26,7 @@ The user drives agents from markdown files in Neovim instead of a chat. The file
 - Find the project for the current branch by its `_index.md` `branches:` list.
 - Code changes happen in the `repo:` repo, not in the project folder. The project folder may be its own git repo.
 - Files link to each other with relative markdown links, never absolute paths.
+- Give the markdown room: one empty line between paragraphs, list items, headings, tasks and note blocks, so the user can glance at a change. This applies to every file you write or edit, proposals and replies included.
 - When a change is done, merge what it built into `specs/`.
 
 ## Rules for each part
