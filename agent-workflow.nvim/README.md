@@ -25,14 +25,17 @@ flowchart TD
     reply --> work
     needs -->|no| done["Task DONE: Result line, tour, draft PR<br/>sessions.md updated"]
     done --> review["#quot;,at#quot; walks the tour in quickfix<br/>#quot;,as#quot; lists what is still open"]
-    review --> more{"Changes wanted?"}
+    review --> more{"Anything to ask or change?"}
     more -->|yes| note["#quot;,an#quot;: >> note where it applies<br/>#quot;,ar#quot; or #quot;,aR#quot; sends it"]
-    note --> work
+    note --> kind{"Does the note end with ?"}
+    kind -->|"no: an instruction"| work
+    kind -->|"yes: a question"| answer["Agent answers below it:<br/>claude-12 >>> answer<br/>you delete the pair or follow up"]
+    answer --> review
     more -->|"no, more tasks"| mode
     more -->|"no, all done"| finish([Merge the PR])
 ```
 
-Start a project with `,ap` and describe the change in its files. Hand tasks to an agent in pair mode (`,aa`, you steer each step) or factory mode (`,af`, it works through the change alone). The agent talks back in the files: it asks with `claude-12 >>>` lines and marks the task `PENDING`; you answer with `>>` lines and `,ar`. Finished tasks get a `Result:` line, a tour to review with `,at`, and in factory mode a draft PR. To come back days later, reopen the project with `,ap`; `,ao` resumes a task's agent session.
+Start a project with `,ap` and describe the change in its files. Hand tasks to an agent in pair mode (`,aa`, you steer each step) or factory mode (`,af`, it works through the change alone). The agent talks back in the files: it asks with `claude-12 >>>` lines and marks the task `PENDING`; you answer with `>>` lines and `,ar`. Your own `>>` notes are instructions the agent carries out, or, when they end with `?`, questions it answers on the line below. Finished tasks get a `Result:` line, a tour to review with `,at`, and in factory mode a draft PR. To come back days later, reopen the project with `,ap`; `,ao` resumes a task's agent session.
 
 ## Install
 
