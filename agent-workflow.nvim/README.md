@@ -64,6 +64,7 @@ require('agent_workflow').setup({
   merge = true,         -- merge agent changes into unsaved edits of project files
   highlight = true,     -- light up agent questions and your replies
   fold = true,          -- fold each task in tasks.md, DONE tasks closed
+  links = true,         -- gf follows file#L10-L20 links in project markdown
 })
 ```
 
@@ -187,6 +188,8 @@ A heading `## Tour: <task title>` under the task, then a list of relative links 
 ```
 
 `,at` loads the last tour whose title matches the task under the cursor.
+
+In project markdown, `gf` on a link such as `[client.rb:25-45](../repo/client.rb#L25-L45)` opens the file at line 25, resolving the path from the markdown file's folder; `<C-o>` comes back. Off a link, `gf` works as usual.
 
 ## Notifications
 

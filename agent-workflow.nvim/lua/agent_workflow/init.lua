@@ -10,6 +10,7 @@ local defaults = {
   merge = true,
   highlight = true,
   fold = true,
+  links = true,
 }
 
 local config = vim.deepcopy(defaults)
@@ -171,6 +172,27 @@ local function fold_tasks()
   end
 end
 
+local function follow_links()
+  local function map(bufnr)
+    local path = vim.api.nvim_buf_get_name(bufnr)
+    if vim.bo[bufnr].filetype == 'markdown' and path ~= '' and require('agent_workflow.project').find(path) then
+      vim.keymap.set('n', 'gf', function() require('agent_workflow.links').follow() end, {
+        buffer = bufnr, desc = 'Agent workflow: follow the file link under the cursor',
+      })
+    end
+  end
+  vim.api.nvim_create_autocmd('FileType', {
+    group = vim.api.nvim_create_augroup('agent_workflow_links', { clear = true }),
+    pattern = 'markdown',
+    callback = function(args) map(args.buf) end,
+  })
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_loaded(bufnr) then
+      map(bufnr)
+    end
+  end
+end
+
 function M.setup(opts)
   config = vim.tbl_deep_extend('force', vim.deepcopy(defaults), opts or {})
   if config.keymaps then
@@ -193,6 +215,9 @@ function M.setup(opts)
   end
   if config.fold then
     fold_tasks()
+  end
+  if config.links then
+    follow_links()
   end
   return config
 end

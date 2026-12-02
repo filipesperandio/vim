@@ -14,6 +14,14 @@ local function resolve(target, base_dir)
   return vim.fs.normalize(path)
 end
 
+-- A link target such as `../a.rb#L3-L9`: { path, lnum, end_lnum }.
+function M.link(target, base_dir)
+  local path, anchor = target:match('^([^#]*)#?(.*)$')
+  local lnum, end_lnum = anchor:match('^L(%d+)%-L?(%d+)$')
+  lnum = lnum or anchor:match('^L(%d+)$')
+  return { path = resolve(path, base_dir), lnum = tonumber(lnum) or 1, end_lnum = tonumber(end_lnum) }
+end
+
 local function parse_step(item, base_dir)
   local label, target, text = item:match('^%[([^%]]*)%]%(<([^>]+)>[^)]*%)%s*(.*)$')
   if not label then
@@ -22,16 +30,7 @@ local function parse_step(item, base_dir)
   if not label then
     return nil
   end
-  local path, anchor = target:match('^([^#]*)#?(.*)$')
-  local lnum, end_lnum = anchor:match('^L(%d+)%-L?(%d+)$')
-  lnum = lnum or anchor:match('^L(%d+)$')
-  return {
-    path = resolve(path, base_dir),
-    lnum = tonumber(lnum) or 1,
-    end_lnum = tonumber(end_lnum),
-    label = label,
-    text = vim.trim(text),
-  }
+  return vim.tbl_extend('force', M.link(target, base_dir), { label = label, text = vim.trim(text) })
 end
 
 local function ends_tour(line, item)
