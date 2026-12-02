@@ -170,7 +170,7 @@ Each task with lines under it (meta, `Result:`, notes) is a fold; the task line 
 
 Notes stand out in every buffer. An agent question gets an amber line, a `?` sign and a bold `claude-12 >>>` badge; your `>>` reply gets a teal line, a `>` sign and a teal badge. Override the colors with the `AgentWorkflowQuestion`, `AgentWorkflowPrompt`, `AgentWorkflowSign` and the matching `AgentWorkflowReply*` highlight groups.
 
-A note applies where it sits. The agent resolves it by editing the files (and `decisions.md` or `corrections.md` when it applies), then deletes the note. `,ar` and `,aR` save the buffer before sending.
+A note applies where it sits. A note that ends with `?` is a question: the agent answers on the line under it as `claude-12 >>> answer` and changes nothing else, and you delete the pair when done or ask a follow-up with another `>>` line. Any other note is an instruction: the agent makes the change (and records it in `decisions.md` or `corrections.md` when it applies), then deletes the note. `,ar` and `,aR` save the buffer before sending.
 
 ## Tours
 
