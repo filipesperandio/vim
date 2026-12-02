@@ -18,7 +18,7 @@ Parsed from a `tasks.md` line and its indented children.
 
 ```
 - [ ] IN_PROGRESS Add retry to webhook sender
-  mode: factory · session: 3f2a9c1e · worktree: ../core-webhook-retry · target: %12 · agent: claude
+  pr: #8623 · mode: factory · worktree: ../core-webhook-retry · target: %12 · agent: claude · session: 3f2a9c1e
   Result: Retries three times with backoff.
 ```
 

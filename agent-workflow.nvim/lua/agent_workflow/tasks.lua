@@ -3,7 +3,7 @@ local M = {}
 M.STATUSES = { 'START', 'IN_PROGRESS', 'PENDING', 'DONE' }
 
 local SEPARATOR = ' · '
-local META_ORDER = { 'pr', 'mode', 'session', 'worktree', 'branch', 'target', 'agent' }
+local META_ORDER = { 'pr', 'mode', 'worktree', 'branch', 'target', 'agent', 'session' }
 local META_RANK = {}
 for rank, key in ipairs(META_ORDER) do
   META_RANK[key] = rank
@@ -179,11 +179,15 @@ local function merge_meta(task, changes)
     end
     return a < b
   end)
+  local beside_agent = meta.session and meta.agent
   local keys = { meta.pr and 'pr' or nil }
   for _, key in ipairs(vim.list_extend(vim.deepcopy(task.meta_keys), added)) do
-    if meta[key] ~= nil and key ~= 'pr' then
+    if meta[key] ~= nil and key ~= 'pr' and not (beside_agent and key == 'session') then
       table.insert(keys, key)
     end
+  end
+  if beside_agent then
+    table.insert(keys, vim.fn.index(keys, 'agent') + 2, 'session')
   end
   return meta, keys
 end

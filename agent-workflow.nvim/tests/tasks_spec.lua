@@ -328,6 +328,18 @@ t.describe('tasks with empty lines between them', function()
     t.eq(lines[5], '- [ ] Second')
   end)
 
+  t.it('writes the session right after the agent', function()
+    local line = '  mode: factory · agent: claude · branch: b'
+    local task = tasks.parse({ '- [ ] Fourth', line })[1]
+    t.eq(tasks.update({ '- [ ] Fourth', line }, task, { meta = { session = 's1' } })[2], '  mode: factory · agent: claude · session: s1 · branch: b')
+  end)
+
+  t.it('moves an existing session next to the agent', function()
+    local line = '  mode: factory · session: s1 · target: %7 · agent: claude'
+    local task = tasks.parse({ '- [ ] Fifth', line })[1]
+    t.eq(tasks.update({ '- [ ] Fifth', line }, task, { meta = { branch = 'b' } })[2], '  mode: factory · target: %7 · agent: claude · session: s1 · branch: b')
+  end)
+
   t.it('writes a new pr key first, right under the status', function()
     local task = tasks.parse({ '- [ ] Third', '  mode: factory · worktree: ../w · target: %1' })[1]
     local lines = tasks.update({ '- [ ] Third', '  mode: factory · worktree: ../w · target: %1' }, task, { meta = { pr = '#8623' } })
