@@ -88,7 +88,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,ar` | `resolve` | Send the note under the cursor to the pair agent. |
 | `,aR` | `resolve_file` | Send every note in the file to the pair agent. |
 | `,aq` | `notes` | `>>` notes and agent questions in the project and its `repo:` into quickfix. |
-| `,at` | `tour` | The task's latest tour into quickfix. |
+| `,at` | `tour` | The task's tour into quickfix. |
 | `,ao` | `open` | Focus the task's agent; if it is gone, resume its session (`claude --resume <id>` or `codex resume <id>`) in a split in the worktree. |
 | `,aj` | `jump` | Focus the agent that sent the last notice (a hook message, or Rex reporting a factory agent blocked). |
 | `,aw` | `worktree` | Open the task's worktree in a new tab, `:tcd` into it, and show the folder, so git commands such as `:GitFiles` use the coding repo. The project tab stays as it was. |
@@ -159,7 +159,7 @@ stateDiagram-v2
 
 ### Folding
 
-Each task with lines under it (meta, `Result:`, notes) is a fold; the task line stays visible, and the fold runs past empty lines while the text stays indented under the task. Each `## Tour:` section is a fold too, up to the next heading or task. DONE tasks and their tours open folded. Use the usual keys: `za` toggles a task, `zM` folds all, `zR` opens all.
+Each task with lines under it (meta, `Result:`, notes) is a fold; the task line stays visible, and the fold runs past empty lines while the text stays indented under the task. A tour inside a task is a fold nested in the task's fold; an older top-level `## Tour:` section is a fold of its own. DONE tasks and their tours open folded, and opening a DONE task leaves its tour closed. Use the usual keys: `za` toggles a task or tour, `zM` folds all, `zR` opens all.
 
 ## Notes
 
@@ -178,19 +178,23 @@ A note applies where it sits. A note that ends with `?` is a question: the agent
 
 ## Tours
 
-A heading `## Tour: <task title>` under the task, then a list of relative links, each with a short note on the line under it:
+A tour walks through the task's PR. It sits inside the task, under the `Result:` line, with a heading that names the PR, then a list of relative links, each with a short note on the line under it:
 
 ```
-## Tour: Add retry to webhook sender
+- [x] DONE Add retry to webhook sender
+  pr: #8623 · mode: factory · agent: claude · session: 3f2a9c1e
+  Result: Retries three times with backoff.
 
-1. [sender.rb:42](../../app/sender.rb#L42)
-   Retry wraps the HTTP call
+  ### PR #8623 tour
 
-2. [sender_spec.rb:10-18](../../spec/sender_spec.rb#L10-L18)
-   Covers the backoff
+  1. [sender.rb:42](../../app/sender.rb#L42)
+     Retry wraps the HTTP call
+
+  2. [sender_spec.rb:10-18](../../spec/sender_spec.rb#L10-L18)
+     Covers the backoff
 ```
 
-`,at` loads the last tour whose title matches the task under the cursor.
+`,at` loads the tour inside the task under the cursor. Older files with a top-level `## Tour: <task title>` section still work: `,at` falls back to the last one whose title matches the task.
 
 In project markdown, `gf` on a link such as `[client.rb:25-45](../repo/client.rb#L25-L45)` opens the file at line 25, resolving the path from the markdown file's folder; `<C-o>` comes back. Off a link, `gf` works as usual.
 

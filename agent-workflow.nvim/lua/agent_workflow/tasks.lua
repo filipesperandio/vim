@@ -116,6 +116,27 @@ local function locate(lines, wanted)
   return M.find(M.parse(lines), { title = wanted.title })
 end
 
+-- Last line of the block that starts at `from`, stepping over empty lines.
+function M.block_end(lines, from, belongs)
+  local last = from
+  for i = from + 1, #lines do
+    if lines[i]:match('%S') then
+      if not belongs(lines[i]) then
+        break
+      end
+      last = i
+    end
+  end
+  return last
+end
+
+-- Last line indented under the task, past empty lines (notes, tours).
+function M.extent(lines, task)
+  return M.block_end(lines, task.last_line, function(line)
+    return #line:match('^%s*') > #task.indent and not M.parse_line(line)
+  end)
+end
+
 function M.at(tasks, lnum)
   local found
   for _, task in ipairs(tasks) do

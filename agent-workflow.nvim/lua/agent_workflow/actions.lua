@@ -326,12 +326,12 @@ function M.tour()
   local ctx = M.context()
   local task = require_task(ctx)
   local lines = vim.api.nvim_buf_get_lines(ctx.bufnr, 0, -1, false)
-  local found = tour.for_task(tour.parse(lines, vim.fs.dirname(ctx.tasks_path)), task)
+  local found = tour.for_task(tour.parse(lines, vim.fs.dirname(ctx.tasks_path)), task, lines)
   if not found then
     vim.notify('agent_workflow: no tour for ' .. task.title, vim.log.levels.INFO)
     return
   end
-  set_quickfix('Tour: ' .. found.title, tour.to_quickfix(found), 'agent_workflow: the tour has no steps')
+  set_quickfix(found.heading, tour.to_quickfix(found), 'agent_workflow: the tour has no steps')
 end
 
 local function listed(adapter, target)

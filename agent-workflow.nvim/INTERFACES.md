@@ -69,24 +69,32 @@ A note line, after leading whitespace and an optional comment leader, starts wit
 ### Tour
 
 ```
-## Tour: Add retry to webhook sender
+- [x] DONE Add retry to webhook sender
+  pr: #8623 · mode: factory · agent: claude · session: 3f2a9c1e
+  Result: Retries three times with backoff.
 
-1. [sender.rb:42](../../app/sender.rb#L42) Retry wraps the HTTP call
-2. [sender_spec.rb:10](../../spec/sender_spec.rb#L10-L18) Covers the backoff
+  ### PR #8623 tour
+
+  1. [sender.rb:42](../../app/sender.rb#L42)
+     Retry wraps the HTTP call
+
+  2. [sender_spec.rb:10-18](../../spec/sender_spec.rb#L10-L18)
+     Covers the backoff
 ```
 
 ```lua
 ---@class Tour
 {
-  title = 'Add retry to webhook sender',
-  line = 20,                -- heading line
+  title = 'PR #8623 tour',  -- the task title for an older `## Tour: <task title>` heading
+  heading = 'PR #8623 tour', -- heading text, used as the quickfix title
+  line = 5,                 -- heading line
   steps = {
     { path = '/abs/app/sender.rb', lnum = 42, end_lnum = nil, label = 'sender.rb:42', text = 'Retry wraps the HTTP call' },
   },
 }
 ```
 
-A tour is a heading `^#+%s+Tour:%s*(.+)$` followed by list items (`-`, `*` or `1.`) each starting with a markdown link. A link without `#L<n>` gets `lnum = 1`. `#L10-L18` and `#L10-18` both give `end_lnum = 18`. The tour ends at the next heading or a non-list, non-blank line.
+A tour is a heading whose text ends in `tour` (case-insensitive), or an older `Tour: <task title>` heading, followed by list items (`-`, `*` or `1.`) each starting with a markdown link; a note may continue on the indented lines under its link, and a paragraph may come before the first step. A link without `#L<n>` gets `lnum = 1`. `#L10-L18` and `#L10-18` both give `end_lnum = 18`. The tour ends at the next heading, the next task, or a non-list paragraph at the left margin after the first step.
 
 ### Agent
 
@@ -271,6 +279,8 @@ STATUSES = { 'START', 'IN_PROGRESS', 'PENDING', 'DONE' }
 parse_line(line) -> { indent, checked, status, title } | nil
 parse(lines) -> Task[]
 at(tasks, lnum) -> Task | nil                         -- task whose block contains lnum
+extent(lines, task) -> integer                        -- last line indented under the task, past empty lines (notes, tours)
+block_end(lines, from, belongs) -> integer           -- last line from `from` on where belongs(line), stepping over empty lines
 find(tasks, query) -> Task | nil                      -- query: { title?, session?, target? }; all given fields must match
 render(task) -> string[]                              -- task line, then meta line and Result line when present
 update(lines, task, changes) -> new_lines, new_task   -- pure; copies lines
@@ -296,7 +306,7 @@ to_quickfix(notes) -> item[]                          -- text = marker .. ' ' ..
 
 ```lua
 parse(lines, base_dir) -> Tour[]                      -- link paths resolved against base_dir
-for_task(tours, task) -> Tour | nil                   -- last tour whose title equals task.title
+for_task(tours, task, lines?) -> Tour | nil           -- last tour inside the task's lines (tasks.extent); else last whose title equals task.title
 to_quickfix(tour) -> item[]                           -- text = step.text
 ```
 

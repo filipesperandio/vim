@@ -118,6 +118,36 @@ t.describe('tour.for_task', function()
   end)
 end)
 
+t.describe('a tour inside its task', function()
+  local tasks = require('agent_workflow.tasks')
+  local INSIDE = {
+    '- [x] DONE Add retry',
+    '  pr: #8623 · mode: factory',
+    '  Result: Retries three times.',
+    '',
+    '  ### PR #8623 tour',
+    '',
+    '  1. [a.rb:3](a.rb#L3)',
+    '     Retry wraps the call',
+    '',
+    '- [ ] Log retries',
+    '  ### PR #8624 tour',
+    '  1. [b.rb:9](b.rb#L9)',
+  }
+  local tours = tour.parse(INSIDE, BASE)
+
+  t.it('reads a heading that names the PR', function()
+    t.eq(vim.tbl_map(function(item) return { item.heading, item.line } end, tours), { { 'PR #8623 tour', 5 }, { 'PR #8624 tour', 11 } })
+    t.eq(tours[1].steps[1].text, 'Retry wraps the call')
+  end)
+
+  t.it('belongs to the task it sits in', function()
+    local parsed = tasks.parse(INSIDE)
+    t.eq(tour.for_task(tours, parsed[1], INSIDE).line, 5)
+    t.eq(tour.for_task(tours, parsed[2], INSIDE).line, 11)
+  end)
+end)
+
 t.describe('tour.to_quickfix', function()
   t.it('turns steps into items', function()
     local items = tour.to_quickfix(tour.parse(LINES, BASE)[1])

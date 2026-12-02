@@ -58,6 +58,22 @@ t.describe('fold.levels with spaced content', function()
   end)
 end)
 
+t.describe('fold.levels with a tour inside a task', function()
+  t.it('nests the tour fold inside the task fold', function()
+    t.eq(fold.levels({
+      '- [ ] Build',
+      '  Result: x',
+      '',
+      '  ### PR #1 tour',
+      '',
+      '  1. [a](a.rb)',
+      '     one',
+      '',
+      '- [ ] Next',
+    }), { '>1', '1', '1', '>2', '2', '2', '2', '0', '0' })
+  end)
+end)
+
 t.describe('fold.attach', function()
   t.it('folds tasks.md by task with DONE tasks closed', function()
     open_tasks(LINES)
@@ -67,6 +83,15 @@ t.describe('fold.attach', function()
     t.eq(vim.fn.foldclosed(8), 7)
     t.eq(vim.fn.foldclosedend(7), 9)
     t.eq(vim.fn.foldlevel(11), 0)
+  end)
+
+  t.it('keeps the tour of a DONE task closed when the task is opened', function()
+    open_tasks({ '- [x] DONE Ship', '  Result: shipped', '', '  ### PR #1 tour', '  1. [a](a.rb)', '     one' })
+    fold.attach(vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win())
+    t.eq(vim.fn.foldclosed(2), 1)
+    vim.cmd('1foldopen')
+    t.eq(vim.fn.foldclosed(2), -1)
+    t.eq(vim.fn.foldclosed(5), 4)
   end)
 
   t.it('closes the tour of a DONE task', function()

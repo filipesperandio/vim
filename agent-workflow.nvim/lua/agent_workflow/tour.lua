@@ -1,3 +1,5 @@
+local tasks = require('agent_workflow.tasks')
+
 local M = {}
 
 local function list_item(line)
@@ -38,13 +40,22 @@ local function ends_tour(line, item, tour)
   return line:match('^%s*#') or line:match('^%s*[-*] %[[ xX]%] ') or (paragraph and #tour.steps > 0)
 end
 
+-- `## Tour: <task title>`, or a heading ending in "tour" such as `### PR #8623 tour`.
+function M.heading(line)
+  local text = line:match('^%s*#+%s+(.-)%s*$')
+  local title = text and text:match('^Tour:%s*(.+)$')
+  if title or (text and text:lower():match('tour$')) then
+    return { heading = text, title = title or text }
+  end
+end
+
 function M.parse(lines, base_dir)
   local tours, current, step = {}, nil, nil
   for lnum, line in ipairs(lines) do
-    local title = line:match('^%s*#+%s+Tour:%s*(.-)%s*$')
+    local head = M.heading(line)
     local item = list_item(line)
-    if title and title ~= '' then
-      current, step = { title = title, line = lnum, steps = {} }, nil
+    if head then
+      current, step = { title = head.title, heading = head.heading, line = lnum, steps = {} }, nil
       table.insert(tours, current)
     elseif current and ends_tour(line, item, current) then
       current, step = nil, nil
@@ -60,8 +71,21 @@ function M.parse(lines, base_dir)
   return tours
 end
 
-function M.for_task(tours, task)
-  local found
+local function inside(tours, task, lines)
+  local last, found = tasks.extent(lines, task), nil
+  for _, tour in ipairs(tours) do
+    if tour.line > task.line and tour.line <= last then
+      found = tour
+    end
+  end
+  return found
+end
+
+function M.for_task(tours, task, lines)
+  local found = lines and inside(tours, task, lines)
+  if found then
+    return found
+  end
   for _, tour in ipairs(tours) do
     if tour.title == task.title then
       found = tour
