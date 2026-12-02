@@ -121,7 +121,12 @@ function M.save(bufnr)
     end
   end
   vim.api.nvim_buf_call(bufnr, function() vim.cmd('silent! write!') end)
-  return not vim.bo[bufnr].modified
+  if vim.bo[bufnr].modified then
+    return false
+  end
+  -- Set here too: a save from inside an autocommand does not fire BufWritePost.
+  bases[bufnr] = read(path)
+  return true
 end
 
 local function on_disk_change(bufnr)
@@ -170,6 +175,7 @@ function M.track(bufnr)
     vim.api.nvim_create_autocmd('InsertLeave', {
       group = group,
       buffer = bufnr,
+      nested = true,
       callback = function() M.save(bufnr) end,
     })
   end
