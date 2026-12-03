@@ -265,6 +265,38 @@ t.describe('actions', function()
     t.truthy(vim.iter(messages):any(function(m) return m.message:find('claude-99 is not running', 1, true) ~= nil end))
   end)
 
+  t.it('sends a note inside a task to the agent running that task', function()
+    adapter.agents = { claude('%1'), claude('%5') }
+    local _, path = project_with_tasks({ '- [ ] PENDING Build', '  mode: factory · target: %5 · session: s1', '', '  >> use the queue' })
+    edit(path, 4)
+    actions.resolve()
+    t.eq(adapter.sent[1].target, '%5')
+    t.eq(#adapter.splits, 0)
+  end)
+
+  t.it('resumes the task session for a note when its agent is gone', function()
+    local dir, path = project_with_tasks({
+      '- [ ] PENDING Build',
+      '  mode: factory · worktree: ../../repo · target: %9 · agent: claude · session: s1',
+      '',
+      '  >> use the queue',
+    })
+    edit(path, 4)
+    actions.resolve()
+    t.eq(#adapter.sent, 0)
+    t.eq(adapter.splits[1].cwd, dir .. '/repo')
+    t.eq(vim.list_slice(adapter.splits[1].cmd, 1, 3), { 'claude', '--resume', 's1' })
+    t.truthy(adapter.splits[1].cmd[4]:find(path .. ':4', 1, true))
+    t.eq(task_on(path, 1).meta.target, '%new')
+  end)
+
+  t.it('uses the pair agent for a note in a task with no session', function()
+    local _, path = project_with_tasks({ '- [ ] Build', '  >> start here' })
+    edit(path, 2)
+    actions.resolve()
+    t.eq(adapter.sent[1].target, '%1')
+  end)
+
   t.it('resolves every note in the file', function()
     local file = real_tmpdir() .. '/notes.md'
     write(file, { '>> one' })

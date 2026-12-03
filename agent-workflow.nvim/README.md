@@ -85,7 +85,7 @@ Keys are `<leader>a` plus a letter (`,a` with `mapleader=","`). Each one calls `
 | `,af` | `factory` | A fresh agent in a new split works on its own. From a change file (`proposal.md`, `design.md`, `tasks.md`, …): it works through the whole change, and every open task is marked `START` with `mode: factory`. From any other file: asks for a request. |
 | `,aF` | `factory_ask` | Factory mode, asking for the agent and, for Claude, whether to use ultracode. |
 | `,an` | `note` | Open a `>> ` line below the cursor in insert mode (inside a comment in code). |
-| `,ar` | `resolve` | Send the note under the cursor to the pair agent. |
+| `,ar` | `resolve` | Send the note under the cursor to an agent: the one that asked the question; else, for a note inside a task, the agent running that task, or the task's recorded session resumed in a new pane; else the pair agent. |
 | `,aR` | `resolve_file` | Send every note in the file to the pair agent. |
 | `,aq` | `notes` | `>>` notes and agent questions in the project and its `repo:` into quickfix. |
 | `,at` | `tour` | The task's tour into quickfix. |

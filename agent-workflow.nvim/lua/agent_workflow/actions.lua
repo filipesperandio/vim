@@ -56,7 +56,8 @@ function M.context()
   ctx.change_dir = ctx.path and ctx.path:match('^(.*/changes/[^/]+)/[^/]+$')
   if ctx.path and vim.fs.basename(ctx.path) == 'tasks.md' then
     ctx.tasks_path = ctx.path
-    ctx.task = tasks.at(tasks.parse(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)), ctx.lnum)
+    local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
+    ctx.task = tasks.within(lines, tasks.parse(lines), ctx.lnum)
   end
   return ctx
 end
@@ -85,6 +86,14 @@ end
 local function save(ctx)
   if not require('agent_workflow.merge').save(ctx.bufnr) then
     fail("the buffer conflicts with the agent's change; resolve the markers first")
+  end
+end
+
+local function listed(adapter, target)
+  for _, candidate in ipairs(adapter.list_agents()) do
+    if candidate.id == target then
+      return candidate
+    end
   end
 end
 
@@ -289,6 +298,42 @@ function M.note()
   notes.open(vim.api.nvim_get_current_buf(), vim.api.nvim_get_current_win())
 end
 
+-- Restarts the task's recorded session (in its worktree when it still exists) and records the new target.
+local function resume(ctx, task, prompt)
+  local session = task.meta.session or fail('no session recorded on the task')
+  if not session:match('^[%w][%w_%-]*$') then
+    fail('invalid session id: ' .. session)
+  end
+  local worktree = worktree_dir(ctx, task)
+  local opts = {
+    cwd = worktree and vim.fn.isdirectory(worktree) == 1 and worktree or home_dir(ctx),
+    kind = task.meta.agent or config().agent,
+    resume = session,
+  }
+  opts.prompt = prompt and prompt(opts.kind)
+  local resumed = task.meta.mode == 'factory' and agent.for_factory(ctx, opts) or agent.spawn(ctx.adapter, opts)
+  tasks.update_file(ctx.tasks_path, task, { meta = { target = resumed.id } })
+  return resumed
+end
+
+-- A note inside a task goes to the agent running that task, or resumes the task's session.
+local function send_to_task(ctx, build)
+  local task = ctx.task
+  if not task then
+    return false
+  end
+  local running = task.meta.target and listed(ctx.adapter, task.meta.target)
+  if running then
+    agent.send(ctx.adapter, running, build(running.kind))
+    return true
+  end
+  if task.meta.session then
+    resume(ctx, task, build)
+    return true
+  end
+  return false
+end
+
 function M.resolve()
   local ctx = M.context()
   local note = notes.at(ctx.bufnr, ctx.lnum) or fail('no note under the cursor')
@@ -299,6 +344,9 @@ function M.resolve()
   local asker = question and agent.by_question_id(ctx.adapter, question.agent)
   if asker then
     agent.send(ctx.adapter, asker, build(asker.kind))
+    return
+  end
+  if send_to_task(ctx, build) then
     return
   end
   if question then
@@ -334,14 +382,6 @@ function M.tour()
   set_quickfix(found.heading, tour.to_quickfix(found), 'agent_workflow: the tour has no steps')
 end
 
-local function listed(adapter, target)
-  for _, candidate in ipairs(adapter.list_agents()) do
-    if candidate.id == target then
-      return candidate
-    end
-  end
-end
-
 function M.open()
   local ctx = M.context()
   local task = require_task(ctx)
@@ -351,19 +391,8 @@ function M.open()
     adapter.focus(running.id)
     return
   end
-  local session = task.meta.session or fail('no session recorded on the task')
-  if not session:match('^[%w][%w_%-]*$') then
-    fail('invalid session id: ' .. session)
-  end
   save(ctx)
-  local worktree = worktree_dir(ctx, task)
-  local opts = {
-    cwd = worktree and vim.fn.isdirectory(worktree) == 1 and worktree or home_dir(ctx),
-    kind = task.meta.agent or config().agent,
-    resume = session,
-  }
-  local resumed = task.meta.mode == 'factory' and agent.for_factory(ctx, opts) or agent.spawn(adapter, opts)
-  tasks.update_file(ctx.tasks_path, task, { meta = { target = resumed.id } })
+  resume(ctx, task)
 end
 
 function M.jump()

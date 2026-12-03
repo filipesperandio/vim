@@ -147,6 +147,17 @@ function M.at(tasks, lnum)
   return found
 end
 
+-- Like `at`, but a task also covers the notes and tours indented under it past empty lines.
+function M.within(lines, tasks, lnum)
+  local found
+  for _, task in ipairs(tasks) do
+    if task.line <= lnum and lnum <= M.extent(lines, task) then
+      found = task
+    end
+  end
+  return found
+end
+
 function M.find(tasks, query)
   for _, task in ipairs(tasks) do
     if (query.title == nil or task.title == query.title)

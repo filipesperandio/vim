@@ -279,6 +279,7 @@ STATUSES = { 'START', 'IN_PROGRESS', 'PENDING', 'DONE' }
 parse_line(line) -> { indent, checked, status, title } | nil
 parse(lines) -> Task[]
 at(tasks, lnum) -> Task | nil                         -- task whose block contains lnum
+within(lines, tasks, lnum) -> Task | nil              -- like at, through tasks.extent (notes and tours under the task)
 extent(lines, task) -> integer                        -- last line indented under the task, past empty lines (notes, tours)
 block_end(lines, from, belongs) -> integer           -- last line from `from` on where belongs(line), stepping over empty lines
 find(tasks, query) -> Task | nil                      -- query: { title?, session?, target? }; all given fields must match
@@ -395,7 +396,7 @@ One function per subcommand, each **(effect)**, built from the modules above. `c
 | `factory()` | config defaults → in a change folder: `for_factory` with `prompts.factory_change`, then every open task gets status `START`, meta `mode=factory`, `target`, `agent` (old `session` dropped) → `notify.watch_tasks`; elsewhere: `vim.ui.input` for a request → `prompts.factory_request` |
 | `factory_ask()` | as `factory`, asking agent (`vim.ui.select` claude/codex) and ultra_code (yes/no) |
 | `note()` | `notes.open` |
-| `resolve()` | note under cursor → send `prompts.resolve_note` to the pair agent |
+| `resolve()` | note under cursor → `prompts.resolve_note` to the asking agent; else the task's running `target`; else resume the task's `session` (new target recorded); else the pair agent |
 | `resolve_file()` | send `prompts.resolve_file(path)` to the pair agent |
 | `notes()` | `notes.collect({ project.dir, project.index.repo })` → quickfix, `:copen` |
 | `tour()` | `tour.for_task` → quickfix, `:copen`; notify when none |
