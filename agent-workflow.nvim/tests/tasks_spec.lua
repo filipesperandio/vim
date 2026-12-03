@@ -323,7 +323,8 @@ t.describe('tasks with empty lines between them', function()
   t.it('keeps the empty line when a task is updated', function()
     local parsed = tasks.parse(SPACED)
     local lines = tasks.update(SPACED, parsed[1], { meta = { branch = 'fw/first' } })
-    t.eq(lines[2], '  pr: https://example.test/pr/1 · mode: factory · agent: claude · branch: fw/first')
+    t.eq(lines[1], '- [x] DONE pr: https://example.test/pr/1 First')
+    t.eq(lines[2], '  mode: factory · agent: claude · branch: fw/first')
     t.eq(lines[4], '')
     t.eq(lines[5], '- [ ] Second')
   end)
@@ -340,9 +341,27 @@ t.describe('tasks with empty lines between them', function()
     t.eq(tasks.update({ '- [ ] Fifth', line }, task, { meta = { branch = 'b' } })[2], '  mode: factory · target: %7 · agent: claude · session: s1 · branch: b')
   end)
 
-  t.it('writes a new pr key first, right under the status', function()
-    local task = tasks.parse({ '- [ ] Third', '  mode: factory · worktree: ../w · target: %1' })[1]
-    local lines = tasks.update({ '- [ ] Third', '  mode: factory · worktree: ../w · target: %1' }, task, { meta = { pr = '#8623' } })
-    t.eq(lines[2], '  pr: #8623 · mode: factory · worktree: ../w · target: %1')
+  t.it('writes the pr on the task line, after the status', function()
+    local task = tasks.parse({ '- [ ] DONE Third', '  mode: factory · target: %1' })[1]
+    local lines = tasks.update({ '- [ ] DONE Third', '  mode: factory · target: %1' }, task, { meta = { pr = '#8623' } })
+    t.eq(lines, { '- [x] DONE pr: #8623 Third', '  mode: factory · target: %1' })
+  end)
+
+  t.it('reads the pr from the task line, keeping it out of the title', function()
+    local task = tasks.parse({ '- [x] DONE pr: #8627 Dashboard view', '  mode: factory' })[1]
+    t.eq({ task.status, task.title, task.meta.pr }, { 'DONE', 'Dashboard view', '#8627' })
+    t.eq(tasks.parse({ '- [ ] pr: #1 No status' })[1].title, 'No status')
+  end)
+
+  t.it('keeps the pr on the task line when the status changes', function()
+    local task = tasks.parse({ '- [ ] PENDING pr: #5 Build' })[1]
+    t.eq(tasks.update({ '- [ ] PENDING pr: #5 Build' }, task, { status = 'IN_PROGRESS' }), { '- [ ] IN_PROGRESS pr: #5 Build' })
+  end)
+
+  t.it('moves a pr from the meta line onto the task line', function()
+    local lines = { '- [ ] Fourth', '  pr: #9 · mode: factory' }
+    local task = tasks.parse(lines)[1]
+    t.eq(task.meta.pr, '#9')
+    t.eq(tasks.update(lines, task, { meta = { branch = 'b' } }), { '- [ ] pr: #9 Fourth', '  mode: factory · branch: b' })
   end)
 end)

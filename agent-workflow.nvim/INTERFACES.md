@@ -17,8 +17,8 @@ Conventions:
 Parsed from a `tasks.md` line and its indented children.
 
 ```
-- [ ] IN_PROGRESS Add retry to webhook sender
-  pr: #8623 · mode: factory · worktree: ../core-webhook-retry · target: %12 · agent: claude · session: 3f2a9c1e
+- [ ] IN_PROGRESS pr: #8623 Add retry to webhook sender
+  mode: factory · worktree: ../core-webhook-retry · target: %12 · agent: claude · session: 3f2a9c1e
   Result: Retries three times with backoff.
 ```
 
@@ -32,8 +32,8 @@ Parsed from a `tasks.md` line and its indented children.
   checked = false,           -- "[x]" or "[X]"
   status = 'IN_PROGRESS',    -- 'START' | 'IN_PROGRESS' | 'PENDING' | 'DONE' | nil (not started)
   title = 'Add retry to webhook sender',
-  meta = { pr = '#8623', mode = 'factory', worktree = '../core-webhook-retry', target = '%12', agent = 'claude', session = '3f2a9c1e' },
-  meta_keys = { 'pr', 'mode', 'worktree', 'target', 'agent', 'session' },  -- order as written
+  meta = { pr = '#8623', mode = 'factory', worktree = '../core-webhook-retry', target = '%12', agent = 'claude', session = '3f2a9c1e' },  -- pr comes from the task line
+  meta_keys = { 'mode', 'worktree', 'target', 'agent', 'session' },  -- meta line keys, order as written
   meta_line = 13,            -- nil when absent
   result = 'Retries three times with backoff.',  -- nil when absent
   result_line = 14,          -- nil when absent
@@ -69,8 +69,8 @@ A note line, after leading whitespace and an optional comment leader, starts wit
 ### Tour
 
 ```
-- [x] DONE Add retry to webhook sender
-  pr: #8623 · mode: factory · agent: claude · session: 3f2a9c1e
+- [x] DONE pr: #8623 Add retry to webhook sender
+  mode: factory · agent: claude · session: 3f2a9c1e
   Result: Retries three times with backoff.
 
   ### PR #8623 tour

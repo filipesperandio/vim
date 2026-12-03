@@ -124,8 +124,8 @@ projects/<project>/
 ## Tasks
 
 ```
-- [ ] IN_PROGRESS Add retry to webhook sender
-  pr: #8623 · mode: factory · worktree: ../core-webhook-retry · target: %12 · agent: claude · session: 3f2a9c1e
+- [ ] IN_PROGRESS pr: #8623 Add retry to webhook sender
+  mode: factory · worktree: ../core-webhook-retry · target: %12 · agent: claude · session: 3f2a9c1e
   Result: Retries three times with backoff.
 ```
 
@@ -154,7 +154,7 @@ stateDiagram-v2
 
 ### Meta and result lines
 
-- The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `session` (agent session id), `worktree` (relative to the `tasks.md` folder, or absolute), `branch`, `pr`, `target` (tmux pane or Rex block) and `agent`. `pr` (`pr: #8623`) always comes first, right under the status, and `session` follows `agent`. The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, `branch` and `pr`, and the hook records `session`. Unknown keys are kept.
+- The meta line holds `key: value` pairs joined by ` · `: `mode` (`pair` or `factory`), `session` (agent session id), `worktree` (relative to the `tasks.md` folder, or absolute), `branch`, `target` (tmux pane or Rex block) and `agent`. `session` follows `agent`. The PR goes on the task line instead, between the status and the title (`- [x] DONE pr: #8623 Add retry`), so it shows when the task is folded; the plugin moves a `pr` it finds on the meta line there. The plugin writes `mode`, `target` and `agent`; the agent adds `worktree`, `branch` and `pr`, and the hook records `session`. Unknown keys are kept.
 - The agent writes the `Result:` line.
 
 ### Folding
@@ -181,8 +181,8 @@ A note applies where it sits. A note that ends with `?` is a question: the agent
 A tour walks through the task's PR. It sits inside the task, under the `Result:` line, with a heading that names the PR, then a list of relative links, each with a short note on the line under it:
 
 ```
-- [x] DONE Add retry to webhook sender
-  pr: #8623 · mode: factory · agent: claude · session: 3f2a9c1e
+- [x] DONE pr: #8623 Add retry to webhook sender
+  mode: factory · agent: claude · session: 3f2a9c1e
   Result: Retries three times with backoff.
 
   ### PR #8623 tour

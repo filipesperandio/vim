@@ -25,11 +25,14 @@ function M.parse_line(line)
   end
   local word, remainder = rest:match('^(%S+)%s*(.*)$')
   local status = word and is_status[word] and word or nil
+  local text = status and remainder or rest
+  local pr, title = text:match('^pr:%s*(%S+)%s+(.*)$')
   return {
     indent = indent,
     checked = box ~= ' ' or status == 'DONE',
     status = status,
-    title = trim(status and remainder or rest),
+    pr = pr,
+    title = trim(title or text),
   }
 end
 
@@ -67,6 +70,7 @@ end
 
 local function parse_task(lines, lnum, head)
   local task = vim.tbl_extend('force', head, { line = lnum, last_line = lnum, meta = {}, meta_keys = {} })
+  task.pr = nil
   local i = lnum + 1
   while lines[i] and is_child(lines[i], head.indent) and not M.parse_line(lines[i]) do
     local result = lines[i]:match('^%s+Result:%s*(.*)$')
@@ -83,6 +87,7 @@ local function parse_task(lines, lnum, head)
     task.last_line = i
     i = i + 1
   end
+  task.meta.pr = head.pr or task.meta.pr
   return task
 end
 
@@ -170,8 +175,9 @@ function M.find(tasks, query)
   return nil
 end
 
-local function head_line(indent, bullet, checked, status, title)
-  local words = status and (status .. ' ' .. title) or title
+local function head_line(indent, bullet, checked, status, title, pr)
+  local words = pr and ('pr: ' .. pr .. ' ' .. title) or title
+  words = status and (status .. ' ' .. words) or words
   return string.format('%s%s [%s] %s', indent, bullet, checked and 'x' or ' ', words)
 end
 
@@ -185,7 +191,7 @@ end
 
 function M.render(task)
   local child = task.indent .. '  '
-  local lines = { head_line(task.indent, '-', task.checked, task.status, task.title) }
+  local lines = { head_line(task.indent, '-', task.checked, task.status, task.title, task.meta.pr) }
   if #task.meta_keys > 0 then
     table.insert(lines, child .. meta_text(task.meta, task.meta_keys))
   end
@@ -212,7 +218,7 @@ local function merge_meta(task, changes)
     return a < b
   end)
   local beside_agent = meta.session and meta.agent
-  local keys = { meta.pr and 'pr' or nil }
+  local keys = {}
   for _, key in ipairs(vim.list_extend(vim.deepcopy(task.meta_keys), added)) do
     if meta[key] ~= nil and key ~= 'pr' and not (beside_agent and key == 'session') then
       table.insert(keys, key)
@@ -242,14 +248,23 @@ local function new_block(lines, task, changes)
     return lnum - task.line + 1
   end
 
+  local pr_on_meta_line = vim.tbl_contains(task.meta_keys, 'pr')
+  if pr_on_meta_line and changes.meta == nil then
+    changes = vim.tbl_extend('force', changes, { meta = {} })
+  end
+  local pr = task.meta.pr
+  if changes.meta and changes.meta.pr ~= nil then
+    pr = changes.meta.pr or nil
+  end
+
   local status = changes.status
   if status == nil then
     status = task.status
   end
-  if changes.status ~= nil or status == 'DONE' then
+  if changes.status ~= nil or status == 'DONE' or pr ~= M.parse_line(block[1]).pr or pr_on_meta_line then
     local bullet = block[1]:match('^%s*([-*])')
     status = status or nil
-    block[1] = head_line(task.indent, bullet, status == 'DONE', status, task.title)
+    block[1] = head_line(task.indent, bullet, status == 'DONE', status, task.title, pr)
   end
 
   local appended = {}

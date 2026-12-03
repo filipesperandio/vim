@@ -3,8 +3,8 @@
 A tour walks the user through a task's PR in reading order. Write it inside the task, under the `Result:` line, indented like the task's other lines, with a heading that names the PR (`### PR #<number> tour`; `### Tour` when there is no PR):
 
 ```
-- [x] DONE Add retry to webhook sender
-  pr: #8623 · mode: factory · agent: claude · session: 3f2a9c1e
+- [x] DONE pr: #8623 Add retry to webhook sender
+  mode: factory · agent: claude · session: 3f2a9c1e
   Result: Retries three times with backoff.
 
   ### PR #8623 tour
