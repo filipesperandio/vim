@@ -174,3 +174,56 @@ endfunction
 
 " Format File
 map <silent> <leader>f :call FormatFile()<cr>
+
+" Open the PR under the cursor (#123, or a github.com/.../pull/123 link) in Graphite.
+" The repo comes from the file's git remote, or from the `repo:` line of the
+" nearest agent-workflow _index.md when the file lives outside a GitHub repo.
+function! s:GithubSlug(dir)
+  let l:remote = trim(system('git -C ' . shellescape(a:dir) . ' remote get-url origin 2>/dev/null'))
+  return matchstr(l:remote, 'github\.com[:/]\zs[^/]\+/[^/]\{-}\ze\%(\.git\)\=$')
+endfunction
+
+function! s:PullRequestAtCursor()
+  let l:line = getline('.')
+  let l:col = col('.')
+  let l:start = 0
+  while 1
+    let l:match = matchstrpos(l:line, 'github\.com/[^/]\+/[^/]\+/pull/\d\+\|#\d\+', l:start)
+    if l:match[1] < 0
+      return ''
+    endif
+    if l:col > l:match[1] && l:col <= l:match[2]
+      return l:match[0]
+    endif
+    let l:start = l:match[2]
+  endwhile
+endfunction
+
+function! OpenGraphitePR()
+  let l:ref = s:PullRequestAtCursor()
+  if l:ref ==# ''
+    echohl WarningMsg | echo 'No PR reference (#123) under the cursor' | echohl None
+    return
+  endif
+  let l:parts = matchlist(l:ref, 'github\.com/\([^/]\+/[^/]\+\)/pull/\(\d\+\)')
+  if !empty(l:parts)
+    let [l:slug, l:number] = [l:parts[1], l:parts[2]]
+  else
+    let l:number = l:ref[1:]
+    let l:slug = s:GithubSlug(expand('%:p:h'))
+    if l:slug ==# ''
+      let l:index = findfile('_index.md', expand('%:p:h') . ';')
+      let l:repo = l:index ==# '' ? '' : matchstr(join(readfile(l:index), "\n"), '\nrepo:\s*\zs[^\n]\+')
+      let l:slug = l:repo ==# '' ? '' : s:GithubSlug(expand(trim(l:repo)))
+    endif
+  endif
+  if l:slug ==# ''
+    echohl WarningMsg | echo 'No GitHub remote found for this file' | echohl None
+    return
+  endif
+  let l:url = 'https://app.graphite.com/github/pr/' . l:slug . '/' . l:number
+  call system((has('mac') ? 'open ' : 'xdg-open ') . shellescape(l:url))
+  echo 'Opened ' . l:url
+endfunction
+
+nnoremap <silent> <leader>gt :call OpenGraphitePR()<cr>
