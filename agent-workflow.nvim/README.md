@@ -6,7 +6,7 @@ It cuts out the chat. Instead of a back-and-forth in the agent's window, the age
 
 [![Demo: a project from ,ap to specs/ in Rex](demo/agent-workflow-demo-rex.gif)](demo/agent-workflow-demo-rex.mp4)
 
-The demo (93 s, Rex; click for the sharper MP4): start a project with `,ap`, pair on the behavior and tasks with `,aa`, run them in factory mode with `,af`, answer the agent's question, and wrap the change up into `specs/`. A [tmux version](demo/agent-workflow-demo.mp4) is also available.
+The demo: start a project with `,ap`, pair on the behavior and tasks with `,aa`, run them in factory mode with `,af`, answer the agent's question, and wrap the change up into `specs/`. A [tmux version](demo/agent-workflow-demo.mp4) is also available.
 
 Thanks to Erick Pintor for [efactory](https://github.com/erickpintor/efactory), which inspired this plugin.
 
