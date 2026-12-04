@@ -15,6 +15,7 @@ The user drives agents from markdown files in Neovim instead of a chat. The file
   specs/               what the system does now, merged in from finished changes
   changes/<change>/
     proposal.md        what and why; written with the user
+    behavior.feature   optional: agreed behavior as Gherkin scenarios
     design.md          how: approach, components, trade-offs
     tasks.md           small steps with status
     decisions.md       decision, reason, rejected options
@@ -35,6 +36,7 @@ Read the reference for the part you touch:
 
 - Task lines, statuses and the meta line: [references/tasks.md](references/tasks.md)
 - `>>` notes (instructions, or questions ending in `?`) and `<id> >>>` questions and answers: [references/notes.md](references/notes.md)
+- Behavior files, and how their scenarios map to tests: [references/behavior.md](references/behavior.md)
 - Tours: [references/tour.md](references/tour.md)
 - Pair mode, when the user guides each step: [references/pair.md](references/pair.md)
 - Factory mode, when the agent works on its own: [references/factory.md](references/factory.md)
@@ -55,6 +57,7 @@ Use this when the user points at a folder that holds ideas in no fixed shape: a 
 3. **Write `_index.md`** from the template. Set `repo:` to the repo the code changes go into (from links, paths or the user; ask with an `<id> >>>` question if unclear) and `branches:` to known branches. Add a short summary and relative links to each change and to any file kept at the root.
 4. **Write each change folder:**
    - `proposal.md`: why and what, from the problem statements and goals. Keep the user's own words where they work.
+   - `behavior.feature`: only when the sources already state behavior as scenarios or acceptance criteria.
    - `design.md`: technical content (approach, components, trade-offs, findings). Leave it out when there is none yet.
    - `tasks.md`: one checkbox per concrete step, small enough to review alone. Items already done become `DONE` with the box ticked. Leave other tasks with no status word; the user flags them with `START`.
    - `decisions.md`: every decision already made, dated when the source has a date, with reasons and rejected options when known.

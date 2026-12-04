@@ -115,7 +115,10 @@ projects/<project>/
   specs/
   changes/<change>/
     proposal.md  design.md  tasks.md  decisions.md  corrections.md  sessions.md
+    behavior.feature     optional
 ```
+
+`behavior.feature` holds the behavior you agreed to, as Gherkin scenarios. Ask the agent to draft it with `,aa`, and review it before `,af`, which approves it. Tasks name the scenarios they deliver on a `Scenarios:` line. The agent writes them as nested blocks in the repo's own test library (RSpec, Vitest), without Cucumber, and marks a task `DONE` only when its scenarios pass. The rules are in [behavior.md](skill/agent-workflow/references/behavior.md).
 
 `sessions.md` is the session log: each agent keeps one short entry (date, mode, its id, its session id; what it did, what is left, what it learned) and reads the last few when it starts. Transcripts stay where Claude and Codex keep them; the session id points to them.
 
@@ -249,7 +252,7 @@ With [Vale](https://vale.sh) installed (`brew install vale`), markdown files ins
 
 ## Agent skill
 
-`skill/agent-workflow/` is a skill that teaches agents the workflow: the project layout, task lines, notes, tours, pair and factory mode, and how to turn a loose folder (a todo file, a tech brief) into a project. Its `references/` are the single source for the rules; the prompts the plugin sends point at them instead of repeating them, and `,ap` builds `proposal.md` from `templates/proposal.md`.
+`skill/agent-workflow/` is a skill that teaches agents the workflow: the project layout, task lines, behavior files, notes, tours, pair and factory mode, and how to turn a loose folder (a todo file, a tech brief) into a project. Its `references/` are the single source for the rules; the prompts the plugin sends point at them instead of repeating them, and `,ap` builds `proposal.md` from `templates/proposal.md`.
 
 Link it where your agents look for skills:
 

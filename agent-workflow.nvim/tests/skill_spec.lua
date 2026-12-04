@@ -16,6 +16,11 @@ t.describe('skill', function()
     end
   end)
 
+  t.it('ships the behavior reference and its feature template', function()
+    t.truthy(vim.uv.fs_stat(skill.reference('behavior')), skill.reference('behavior'))
+    t.truthy(vim.uv.fs_stat(skill.path('templates/behavior.feature')), skill.path('templates/behavior.feature'))
+  end)
+
   t.it('fills template placeholders', function()
     t.eq(skill.template('proposal', { name = 'retry' })[1], '# Proposal: retry')
   end)

@@ -199,6 +199,17 @@ t.describe('tasks.update', function()
     t.eq(lines, { '- [ ] Speed up', '  mode: pair · target: %9', '  target: p95 under 200ms' })
   end)
 
+  t.it('keeps a Scenarios line between the meta and Result lines', function()
+    local lines = { '- [ ] Hold rewards', '  Scenarios: Reward above the limit · Reward at the limit' }
+    local task = tasks.parse(lines)[1]
+    t.eq(tasks.update(lines, task, { status = 'DONE', meta = { mode = 'factory' }, result = 'Held.' }), {
+      '- [x] DONE Hold rewards',
+      '  mode: factory',
+      '  Scenarios: Reward above the limit · Reward at the limit',
+      '  Result: Held.',
+    })
+  end)
+
   t.it('ticks an unticked DONE task on the next write', function()
     local lines = update({ '- [ ] DONE Ship' }, 1, { meta = { mode = 'pair' } })
     t.eq(lines, { '- [x] DONE Ship', '  mode: pair' })

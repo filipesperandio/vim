@@ -22,5 +22,6 @@ Tasks live in `changes/<change>/tasks.md`, one checkbox per task:
   | `DONE` | Finished; tick the box too | The agent or the user |
 
 - The meta line is optional: `key: value` pairs joined by ` · `. The plugin writes `mode` (`pair` or `factory`), `target` and `agent`. The agent adds `worktree` (relative to the `tasks.md` folder, or absolute) and `branch`. The PR goes on the task line, between the status and the title: `- [x] DONE pr: #8623 Add retry to webhook sender`. The title stays the same; never put the PR on the meta line. The hook records `session`, right after `agent`. Keep keys you do not change.
+- `Scenarios:` is optional: the scenarios from `behavior.feature` the task delivers (see [behavior](behavior.md)). It goes under the meta line, above `Result:`.
 - `Result:` is one line written by the agent when the task ends: what it did, or what it needs from the user.
 - Keep tasks small: one reviewable change each. Nested tasks are allowed.
