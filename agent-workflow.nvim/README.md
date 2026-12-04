@@ -4,7 +4,9 @@ Drive coding agents (Claude Code, Codex) from project files in Neovim. Tasks, no
 
 It cuts out the chat. Instead of a back-and-forth in the agent's window, the agent writes back into your files only what matters: a `Result:` on the task when it is done, or a `claude-12 >>>` question where it needs you to act.
 
-[Watch the demo](demo/agent-workflow-demo-rex.mp4) (93 s, Rex): start a project with `,ap`, pair on the behavior and tasks with `,aa`, run them in factory mode with `,af`, answer the agent's question, and wrap the change up into `specs/`. A [tmux version](demo/agent-workflow-demo.mp4) is also available.
+[![Demo: a project from ,ap to specs/ in Rex](demo/agent-workflow-demo-rex.gif)](demo/agent-workflow-demo-rex.mp4)
+
+The demo (93 s, Rex; click for the sharper MP4): start a project with `,ap`, pair on the behavior and tasks with `,aa`, run them in factory mode with `,af`, answer the agent's question, and wrap the change up into `specs/`. A [tmux version](demo/agent-workflow-demo.mp4) is also available.
 
 Thanks to Erick Pintor for [efactory](https://github.com/erickpintor/efactory), which inspired this plugin.
 
